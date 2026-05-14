@@ -35,6 +35,9 @@ importers:
       react-router-dom:
         specifier: ^5.3.4
         version: 5.3.4(react@19.2.6)
+      temporal-polyfill-lite:
+        specifier: ^0.3.6
+        version: 0.3.6
     devDependencies:
       '@testing-library/dom':
         specifier: ^10.4.1
@@ -2936,6 +2939,9 @@ packages:
 
   systemjs@6.15.1:
     resolution: {integrity: sha512-Nk8c4lXvMB98MtbmjX7JwJRgJOL8fluecYCfCeYBznwmpOs8Bf15hLM6z4z71EDAhQVrQrI+wt1aLWSXZq+hXA==}
+
+  temporal-polyfill-lite@0.3.6:
+    resolution: {integrity: sha512-jBSVwFw6heTWGkSMioW2qyM31mGGNsV/IQUGHjdBsoCQnVDbnALK1AWffCo/8saZdoUowEFenebKOoGRPm06RQ==}
 
   terser@5.47.1:
     resolution: {integrity: sha512-tPbLXTI6ohPASb/1YViL428oEHu6/qv1OxqYnfaonVCFHqx4+wCd95pHrQWsL5X4pl90CTyW9piSAsS2L0VoMw==}
@@ -6537,6 +6543,8 @@ snapshots:
   symbol-tree@3.2.4: {}
 
   systemjs@6.15.1: {}
+
+  temporal-polyfill-lite@0.3.6: {}
 
   terser@5.47.1:
     dependencies:
