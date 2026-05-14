@@ -3,6 +3,9 @@
  * All rights reserved.
  */
 
+// load up front so all app code has access to it
+import './polyfills'
+
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
