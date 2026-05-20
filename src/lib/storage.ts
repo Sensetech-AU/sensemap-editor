@@ -10,6 +10,8 @@ import { UUID } from './util';
 
 export interface Store<E extends Entity> {
 
+  initialise(factory: IDBFactory): Promise<void>;
+
   load(id: UUID): Promise<E>;
 
   list(): Promise<E[]>;
