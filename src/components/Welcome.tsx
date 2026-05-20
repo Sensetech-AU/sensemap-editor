@@ -13,4 +13,4 @@ const Welcome: React.FunctionComponent = () => (
   </div>
 );
 
-export default Welcome;
+export const Welcome: React.FunctionComponent = () => {

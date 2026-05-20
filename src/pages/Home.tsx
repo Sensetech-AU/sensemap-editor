@@ -5,7 +5,9 @@
 
 import React from 'react';
 import { IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react';
-import Welcome from '../components/Welcome';
+
+import { Welcome } from '../components/Welcome';
+
 import './Home.css';
 
 const Home: React.FunctionComponent = () => {
