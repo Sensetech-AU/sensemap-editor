@@ -15,15 +15,10 @@ const Home: React.FunctionComponent = () => {
     <IonPage>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>Sensemap</IonTitle>
+          <IonTitle color="primary">Sensemap</IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent fullscreen>
-        <IonHeader collapse="condense">
-          <IonToolbar>
-            <IonTitle size="large">Sensemap</IonTitle>
-          </IonToolbar>
-        </IonHeader>
+      <IonContent className="ion-padding">
         <Welcome/>
       </IonContent>
     </IonPage>
