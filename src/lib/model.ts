@@ -28,3 +28,18 @@ export class Entity {
   }
 
 }
+
+export class DeviceMap extends Entity {
+
+  readonly pinColumns: number;
+  readonly pinRows: number;
+  readonly pins: boolean[];
+
+  constructor(name: string, pinColumns: number, pinRows: number) {
+    super(name);
+    this.pinColumns = pinColumns;
+    this.pinRows = pinRows;
+    this.pins = new Array(pinColumns * pinRows).fill(false);
+  }
+
+}

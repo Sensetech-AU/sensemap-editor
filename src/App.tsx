@@ -31,6 +31,8 @@ import '@ionic/react/css/palettes/dark.system.css';
 import './theme/variables.css';
 
 import Home from './pages/Home';
+import { DeviceMap } from './pages/DeviceMap';
+
 setupIonicReact();
 
 export const App: React.FunctionComponent = () => (
@@ -44,6 +46,7 @@ export const App: React.FunctionComponent = () => (
           <Route exact path="/">
             <Redirect to="/home" />
           </Route>
+          <Route path="/device-map" component={DeviceMap}/>
         </Switch>
       </IonRouterOutlet>
     </IonReactRouter>
