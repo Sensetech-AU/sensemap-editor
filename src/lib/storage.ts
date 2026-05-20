@@ -10,6 +10,8 @@ import { UUID } from './util';
 
 export interface Store<E extends Entity> {
 
+  isInitialised: boolean;
+
   initialise(factory: IDBFactory): Promise<void>;
 
   load(id: UUID): Promise<E>;
@@ -22,6 +24,8 @@ export interface Store<E extends Entity> {
 
   remove(id: UUID): Promise<void>;
 
+  close(): Promise<void>;
+
 }
 
 
@@ -33,6 +37,10 @@ interface IDBEvent extends Event {
 
 export class IndexDbStore<E extends Entity> implements Store<E> {
 
+
+  public get isInitialised() {
+    return this.db != null;
+  }
 
   readonly entityType: new (...args: any[]) => E;
   readonly dbName: string;
@@ -203,6 +211,22 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
           )
         );
       };
+    });
+  }
+
+  async close(): Promise<void> {
+    const name = this.dbName;
+    logger.debug(`Closing "${name}"`);
+
+    const db = this.db;
+    if (db === null) {
+      throw new Error('Store not yet initialised');
+    }
+
+    return new Promise((resolve, reject) => {
+      db.close();
+      this.db = null;
+      resolve();
     });
   }
 

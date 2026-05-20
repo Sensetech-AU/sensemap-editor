@@ -18,7 +18,11 @@ class TestEntity extends model.Entity {
 
 test('Initialise new IndexDbStore', async () => {
   const idbs = new storage.IndexDbStore<TestEntity>(TestEntity);
+  expect(idbs.isInitialised).toBe(false);
   await idbs.initialise(new IDBFactory());
+  expect(idbs.isInitialised).toBe(true);
+  await idbs.close();
+  expect(idbs.isInitialised).toBe(false);
 });
 
 test('Round trip entity storage', async () => {
