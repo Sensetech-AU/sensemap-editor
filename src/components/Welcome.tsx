@@ -4,18 +4,69 @@
  */
 
 import React from 'react';
-import { IonButton } from '@ionic/react';
+import {
+  useHistory,
+} from 'react-router-dom';
+import {
+  IonButton,
+  IonCard,
+  IonCardContent,
+  IonCardHeader,
+  IonCardTitle,
+  IonItem
+} from '@ionic/react';
+
+import * as Model from '../lib/model';
 
 import './Welcome.css';
 
-export const Welcome: React.FunctionComponent = () => {
-  return (
-    <div id="container">
-      <h1>Sensemap Editor</h1>
+interface Props {
+  maps: Model.DeviceMap[] | null;
+}
+
+
+export const Welcome: React.FunctionComponent<Props> = ({ maps }) => {
+  const history = useHistory();
+  let content = (
+    <>
       <p>Add a map to get started</p>
-      <p>
-        <IonButton routerLink="/device-map/add">Add a Device Map</IonButton>
-      </p>
-    </div>
+      <p><IonButton routerLink="/device-map/add">Add a Device Map</IonButton></p>
+    </>
+  );
+  if (maps != null && maps.length > 0) {
+    const cards = maps.slice(0, 2).map(
+      map => {
+        return (
+          <IonItem key={map.id}
+                   button
+                   detail={true}
+                   onClick={() => history.push(`/device-map/map/${map.id}`)}>
+            { map.name }
+          </IonItem>
+        );
+      });
+
+    content = (
+      <>
+        { cards }
+        <IonItem key={'all'}
+                 button
+                 detail={true}
+                 onClick={() => history.push('/device-map')}>
+         View all
+        </IonItem>
+      </>
+    );
+  }
+
+  return (
+    <IonCard>
+      <IonCardHeader>
+        <IonCardTitle>Device Maps</IonCardTitle>
+      </IonCardHeader>
+      <IonCardContent>
+        { content }
+      </IonCardContent>
+    </IonCard>
   );
 };

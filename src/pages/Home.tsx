@@ -5,12 +5,42 @@
 
 import React from 'react';
 import { IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react';
+import { Temporal } from 'temporal-polyfill-lite';
+
+import * as Storage from '../lib/storage';
+import * as Model from '../lib/model';
 
 import { Welcome } from '../components/Welcome';
-
 import './Home.css';
 
-const Home: React.FunctionComponent = () => {
+interface Props {
+  mapStore: Storage.Store<Model.DeviceMap> | null;
+}
+
+const Home: React.FunctionComponent<Props> = ({ mapStore }) => {
+  const [mapList, setMapList] = React.useState<Model.DeviceMap[]>([]);
+
+  React.useEffect(() => {
+    let ignore = false;
+    async function init(store: Storage.Store<Model.DeviceMap>) {
+      if (!ignore) {
+        const maps = await store.list();
+        setMapList(maps);
+        //setMapList(
+        //  maps.toSorted((a, b) => Temporal.Instant.compare(
+        //    a.updatedAt, b.updatedAt
+        //  ))
+        //);
+      }
+    }
+    if (mapStore != null) {
+      init(mapStore);
+    }
+    return () => {
+      ignore = true;
+    };
+  }, [mapStore]);
+
   return (
     <IonPage>
       <IonHeader>
@@ -18,8 +48,8 @@ const Home: React.FunctionComponent = () => {
           <IonTitle color="primary">Sensemap</IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent className="ion-padding">
-        <Welcome/>
+      <IonContent color="light" className="ion-padding">
+        <Welcome maps={mapList}/>
       </IonContent>
     </IonPage>
   );
