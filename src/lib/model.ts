@@ -44,4 +44,13 @@ export class DeviceMap extends Entity {
     this.pins = new Array(pinColumns * pinRows).fill(false);
   }
 
+  setPin(x: number, y: number, value: boolean) {
+    if (x < 0 || y < 0 || x >= this.pinColumns || y >= this.pinRows) {
+      throw new RangeError(
+        `Location (${x}, ${y}) is outside device bounds (${this.pinColumns}, ${this.pinRows})`
+      );
+    }
+    this.pins[x + (y * this.pinColumns)] = value;
+  }
+
 }

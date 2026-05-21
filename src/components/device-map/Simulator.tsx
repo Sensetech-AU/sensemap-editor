@@ -27,16 +27,16 @@ export const Simulator: React.FunctionComponent<Props> = (
   };
 
   function startPainting(x: number, y: number, state: State) {
-    const pos = x + (y * map.pinColumns);
+    console.log(map);
     switch (state) {
       case State.Down:
-        map.pins[pos] = false;
+        map.setPin(x, y, false);
         break;
       case State.Intermediate:
-        map.pins[pos] = false;
+        map.setPin(x, y, false);
         break;
       case State.Up:
-        map.pins[pos] = true;
+        map.setPin(x, y, true);
         break;
     }
     setPaintState(state);
@@ -45,16 +45,15 @@ export const Simulator: React.FunctionComponent<Props> = (
 
   function paint(x: number, y: number) {
     if (paintState != null) {
-      const pos = x + (y * map.pinColumns);
       switch (paintState) {
         case State.Down:
-          map.pins[pos] = false;
+          map.setPin(x, y, false);
           break;
         case State.Intermediate:
-          map.pins[pos] = false;
+          map.setPin(x, y, false);
           break;
         case State.Up:
-          map.pins[pos] = true;
+          map.setPin(x, y, true);
           break;
       }
       onUpdate(map);
