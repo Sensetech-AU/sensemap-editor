@@ -28,7 +28,6 @@ export const DeviceMap: React.FunctionComponent<RouteComponentProps> = (
     new Storage.IndexDbStore(Model.DeviceMap)
   );
   const [mapList, setMapListImp] = React.useState<Model.DeviceMap[]>([]);
-  const [currentMap, setCurrentMap] = React.useState<Model.DeviceMap | null>(null);
 
   function setMapList(maps: Model.DeviceMap[]): void {
     setMapListImp(
@@ -54,7 +53,6 @@ export const DeviceMap: React.FunctionComponent<RouteComponentProps> = (
   }, []);
 
   function showMap(map: Model.DeviceMap) {
-    setCurrentMap(map);
     history.push(`${match.url}/map/${map.id}`);
   }
 
@@ -73,7 +71,6 @@ export const DeviceMap: React.FunctionComponent<RouteComponentProps> = (
     const store = mapStore.current;
     await store.create(model);
     setMapList(await store.list());
-    setCurrentMap(model);
     history.push(`${match.url}/map/${model.id}`);
   }
 
@@ -105,11 +102,9 @@ export const DeviceMap: React.FunctionComponent<RouteComponentProps> = (
                   onCreate={addMap}/>
         </Route>
         <Route exact path={'/device-map/map/:id'}>
-          { currentMap != null &&
-            <MapView map={currentMap}
-                     onUpdate={updateMap}
-                     onBack={() => history.push("/device-map")}/>
-          }
+          <MapView store={mapStore.current}
+                   onUpdate={updateMap}
+                   onBack={() => history.push("/device-map")}/>
         </Route>
      </IonRouterOutlet>
     </IonPage>

@@ -3,7 +3,10 @@
  * All rights reserved.
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  useParams
+} from 'react-router';
 import {
   IonButton,
   IonButtons,
@@ -20,19 +23,44 @@ import { arrowBackOutline } from 'ionicons/icons';
 
 import { Simulator } from './Simulator';
 import * as Model from '../../lib/model';
+import * as Storage from '../../lib/storage';
+import { UUID } from '../../lib/util';
 
-type Props = {
-  map: Model.DeviceMap;
+
+interface Props {
+  store: Storage.Store<Model.DeviceMap>;
   onUpdate: (map: Model.DeviceMap) => void;
   onBack: () => void;
 }
 
+interface Params {
+  id: UUID;
+}
+
 export const MapView: React.FunctionComponent<Props> = (
-  { map, onUpdate, onBack }: Props
+  { store, onUpdate, onBack }: Props
 ) => {
+  const { id } = useParams<Params>();
+  const [map, setMap] = useState<Model.DeviceMap | null>(null);
+
+  React.useEffect(() => {
+    let ignore = false;
+    async function init() {
+      if (!ignore) {
+        setMap(await store.load(id));
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
   function setName(name: string | null) {
-    map.name = name;
-    onUpdate(map);
+    if (map != null) {
+      map.name = name;
+      onUpdate(map);
+    }
   }
 
   return (
@@ -45,7 +73,7 @@ export const MapView: React.FunctionComponent<Props> = (
             </IonButton>
           </IonButtons>
           <IonTitle>
-            <IonInput value={map.name}
+            <IonInput value={map?.name || ""}
                       placeholder="Map name"
                       onIonChange={e => setName(e.detail.value || null)}/>
           </IonTitle>
@@ -54,7 +82,7 @@ export const MapView: React.FunctionComponent<Props> = (
       <IonContent color="light" className="ion-padding">
         <IonCard>
           <IonCardContent>
-            <Simulator map={map} onUpdate={onUpdate}/>
+            { map && <Simulator map={map} onUpdate={onUpdate}/> }
           </IonCardContent>
         </IonCard>
       </IonContent>
