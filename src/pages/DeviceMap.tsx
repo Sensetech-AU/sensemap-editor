@@ -22,26 +22,17 @@ import * as Model from '../lib/model';
 import * as Storage from '../lib/storage';
 
 
-export const DeviceMap: React.FunctionComponent = () => {
-  const mapStore = React.useRef<Storage.Store<Model.DeviceMap>>(
-    new Storage.IndexDbStore(Model.DeviceMap)
-  );
-  const [mapList, setMapListImp] = React.useState<Model.DeviceMap[]>([]);
-  const history = useHistory()
+interface Props {
+  store: Storage.Store<Model.DeviceMap>;
+}
 
-  function setMapList(maps: Model.DeviceMap[]): void {
-    setMapListImp(
-      maps.toSorted((a, b) => (a.name || "").localeCompare(b.name || ""))
-    );
-  }
+export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
+  const [mapList, setMapListImp] = React.useState<Model.DeviceMap[]>([]);
+  const history = useHistory();
 
   React.useEffect(() => {
-    const store = mapStore.current;
     let ignore = false;
     async function init() {
-      if (!ignore && !store.isInitialised) {
-        await store.initialise(window.indexedDB);
-      }
       if (!ignore) {
         setMapList(await store.list());
       }
@@ -51,6 +42,12 @@ export const DeviceMap: React.FunctionComponent = () => {
       ignore = true;
     };
   }, []);
+
+  function setMapList(maps: Model.DeviceMap[]): void {
+    setMapListImp(
+      maps.toSorted((a, b) => (a.name || "").localeCompare(b.name || ""))
+    );
+  }
 
   function showMap(map: Model.DeviceMap) {
     history.push(`/device-map/map/${map.id}`);
@@ -68,20 +65,17 @@ export const DeviceMap: React.FunctionComponent = () => {
     }
 
     const model = new Model.DeviceMap(name, ...dimensions)
-    const store = mapStore.current;
     await store.create(model);
     setMapList(await store.list());
     history.push(`/device-map/map/${model.id}`);
   }
 
   async function updateMap(map: Model.DeviceMap) {
-    const store = mapStore.current;
     await store.update(map);
     setMapList(await store.list());
   }
 
   async function deleteMaps(maps: Model.DeviceMap[]) {
-    const store = mapStore.current;
     for (const map of maps) {
       await store.remove(map.id);
     }
@@ -102,7 +96,7 @@ export const DeviceMap: React.FunctionComponent = () => {
                   onCreate={addMap}/>
         </Route>
         <Route exact path={'/device-map/map/:id'}>
-          <MapView store={mapStore.current}
+          <MapView store={store}
                    onUpdate={updateMap}
                    onBack={() => history.push("/device-map")}/>
         </Route>

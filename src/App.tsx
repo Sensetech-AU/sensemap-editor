@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Redirect, Route, Switch } from 'react-router-dom';
+import { Redirect, Route, RouteComponentProps } from 'react-router-dom';
 import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
 import { IonReactRouter } from '@ionic/react-router';
 
@@ -30,25 +30,53 @@ import '@ionic/react/css/palettes/dark.system.css';
 /* Theme variables */
 import './theme/variables.css';
 
+import * as Storage from './lib/storage';
+import * as Model from './lib/model';
+
 import Home from './pages/Home';
 import { DeviceMap } from './pages/DeviceMap';
 
+
 setupIonicReact();
 
-export const App: React.FunctionComponent = () => (
-  <IonApp>
-    <IonReactRouter>
-      <IonRouterOutlet>
-        <Switch>
+export const App: React.FunctionComponent = () => {
+  const [deviceMapStore, setDeviceMapStore] =
+    React.useState<Storage.Store<Model.DeviceMap> | null>(null);
+
+  React.useEffect(() => {
+    const store = new Storage.IndexDbStore<Model.DeviceMap>(Model.DeviceMap);
+    let ignore = false;
+
+    async function init() {
+      if (!ignore && !store.isInitialised) {
+        await store.initialise(window.indexedDB);
+      }
+      if (!ignore) {
+        setDeviceMapStore(store);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  return (
+    <IonApp>
+      <IonReactRouter>
+        <IonRouterOutlet>
           <Route exact path="/home">
             <Home />
           </Route>
           <Route exact path="/">
             <Redirect to="/home" />
           </Route>
-          <Route path="/device-map" component={DeviceMap}/>
-        </Switch>
-      </IonRouterOutlet>
-    </IonReactRouter>
-  </IonApp>
-);
+      <Route path="/device-map">
+      { deviceMapStore != null &&
+        <DeviceMap store={deviceMapStore}/> }
+      </Route>
+        </IonRouterOutlet>
+      </IonReactRouter>
+    </IonApp>
+  )
+};
