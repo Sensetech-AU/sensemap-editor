@@ -6,13 +6,13 @@
 import React from 'react';
 import {
   Route,
-  RouteComponentProps
+  useHistory
 } from 'react-router-dom';
 import {
   IonPage,
   IonRouterOutlet,
 }
- from '@ionic/react';
+from '@ionic/react';
 
 import { AddMap } from '../components/device-map/AddMap';
 import { MapList } from '../components/device-map/MapList';
@@ -21,13 +21,13 @@ import { MapView } from '../components/device-map/MapView';
 import * as Model from '../lib/model';
 import * as Storage from '../lib/storage';
 
-export const DeviceMap: React.FunctionComponent<RouteComponentProps> = (
-  { match, history }
-) => {
+
+export const DeviceMap: React.FunctionComponent = () => {
   const mapStore = React.useRef<Storage.Store<Model.DeviceMap>>(
     new Storage.IndexDbStore(Model.DeviceMap)
   );
   const [mapList, setMapListImp] = React.useState<Model.DeviceMap[]>([]);
+  const history = useHistory()
 
   function setMapList(maps: Model.DeviceMap[]): void {
     setMapListImp(
@@ -53,7 +53,7 @@ export const DeviceMap: React.FunctionComponent<RouteComponentProps> = (
   }, []);
 
   function showMap(map: Model.DeviceMap) {
-    history.push(`${match.url}/map/${map.id}`);
+    history.push(`/device-map/map/${map.id}`);
   }
 
   async function addMap(name: string, device: string) {
@@ -71,7 +71,7 @@ export const DeviceMap: React.FunctionComponent<RouteComponentProps> = (
     const store = mapStore.current;
     await store.create(model);
     setMapList(await store.list());
-    history.push(`${match.url}/map/${model.id}`);
+    history.push(`/device-map/map/${model.id}`);
   }
 
   async function updateMap(map: Model.DeviceMap) {
