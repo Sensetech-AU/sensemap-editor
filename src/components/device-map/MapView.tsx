@@ -13,12 +13,12 @@ import {
   IonHeader,
   IonIcon,
   IonInput,
-  IonLabel,
   IonTitle,
   IonToolbar
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
+import { Simulator } from './Simulator';
 import * as Model from '../../lib/model';
 
 type Props = {
@@ -54,7 +54,7 @@ export const MapView: React.FunctionComponent<Props> = (
       <IonContent color="light" className="ion-padding">
         <IonCard>
           <IonCardContent>
-            <IonLabel>Device pin simulator goes here</IonLabel>
+            <Simulator map={map} onUpdate={onUpdate}/>
           </IonCardContent>
         </IonCard>
       </IonContent>

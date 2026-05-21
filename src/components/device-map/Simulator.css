@@ -1,0 +1,25 @@
+div.simulator-container {
+  display: flex;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+div.simulator-device {
+  display: grid;
+  gap: 0px;
+  margin: 4px auto;
+  border: 2px solid #C2C6D7;
+  border-radius: 8px;
+  align-items: cente;
+  padding: 8px;
+}
+
+div.simulator-container *,
+div.simulator-container *::after,
+div.simulator-container *::before {
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-app-region: no-drag;
+  cursor: default;
+}

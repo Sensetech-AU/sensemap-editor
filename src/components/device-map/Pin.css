@@ -1,0 +1,23 @@
+div.simulator-pin {
+  display: block;
+  aspect-ratio: 1;
+  width: 12px;
+  line-height: 0;
+  margin: 2px;
+  border: 0;
+  padding: 0;
+  clip-path: circle(50%);
+  cursor: pointer !important;
+}
+
+div.simulator-pin.down {
+  background: #E0E0E0;
+}
+
+div.simulator-pin.intr {
+  background: #FFCE32;
+}
+
+div.simulator-pin.up {
+  background: black;
+}
