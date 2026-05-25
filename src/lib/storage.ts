@@ -97,7 +97,16 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
         throw e;
       }
       req.onsuccess = () => {
-        resolve(req.result as E);
+        try {
+          const data = req.result;
+          if (data !== undefined) {
+            resolve(this.newInstance(data));
+          } else {
+            reject(new Error(`No entity found with id: ${id}`));
+          }
+        } catch (e) {
+          reject(e);
+        }
       };
       req.onerror = () => {
         reject(
@@ -123,7 +132,13 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
         throw e;
       }
       req.onsuccess = () => {
-        resolve(req.result as E[]);
+        try {
+          resolve(
+            req.result.map(data => this.newInstance(data))
+          );
+        } catch (e) {
+          reject(e);
+        }
       };
       req.onerror = () => {
         reject(
@@ -228,6 +243,12 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
       this.db = null;
       resolve();
     });
+  }
+
+  private newInstance(data: any): E {
+    const instance: E = Object.create(this.entityType.prototype);
+    Object.assign(instance, data);
+    return instance;
   }
 
   private roTransaction(storeName: string): IDBTransaction {

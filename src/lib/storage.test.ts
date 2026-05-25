@@ -85,6 +85,8 @@ test('Remove entity', async () => {
   expect(e2).toBeDefined();
 
   await idbs.remove(e1.id);
-  const e3 = await idbs.load(e1.id);
-  expect(e3).not.toBeDefined();
+
+  await expect(
+    () => idbs.load(e1.id)
+  ).rejects.toThrow(`No entity found with id: ${e1.id}`);
 });
