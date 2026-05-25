@@ -1,6 +1,6 @@
 {
-  "name": "ionic-app-base",
-  "app_id": "",
+  "name": "sensetech-editor",
+  "app_id": "d5ea750b",
   "type": "react-vite",
   "integrations": {}
 }

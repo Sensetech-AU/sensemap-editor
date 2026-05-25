@@ -1,0 +1,10 @@
+{
+  "apps":
+  [
+    {
+      "appId": "d5ea750b",
+      "dependencyInstallCommand": "pnpm install",
+      "webBuildCommand": "pnpm build"
+    }
+  ]
+}
