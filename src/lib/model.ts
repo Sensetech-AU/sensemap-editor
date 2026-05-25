@@ -6,7 +6,8 @@
 import { Temporal } from 'temporal-polyfill-lite';
 import { UUID, newUuid } from './util';
 
-export class Entity {
+
+export abstract class Entity {
 
   readonly id: UUID
   name: string | null
@@ -28,6 +29,7 @@ export class Entity {
   }
 
 }
+
 
 export class DeviceMap extends Entity {
 
