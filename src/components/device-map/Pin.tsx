@@ -17,12 +17,13 @@ type Props = {
   x: number;
   y: number;
   state: State;
+  isEditable: boolean;
   onMouseDown: (x: number, y: number, state: State) => void;
   onMouseEnter: (x: number, y: number) => void;
 }
 
 export const Pin: React.FunctionComponent<Props> = (
-  { x, y, state, onMouseDown, onMouseEnter }: Props
+  { x, y, state, isEditable, onMouseDown, onMouseEnter }: Props
 ) => {
 
   function flip(): State {
@@ -36,7 +37,10 @@ export const Pin: React.FunctionComponent<Props> = (
     }
   }
 
-  const classes = ["simulator-pin", state];
+  const classes = ['simulator-pin', state];
+  if (!isEditable) {
+    classes.push('read-only');
+  }
   return (
     <div className={classes.join(' ')}
          onMouseDown={() => onMouseDown(x, y, flip())}

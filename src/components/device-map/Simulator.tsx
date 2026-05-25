@@ -66,13 +66,16 @@ export const Simulator: React.FunctionComponent<Props> = (
 
   let x = 0;
   let y = 0;
+  const hasLabel = map.canLabel;
   const pinComponents = map.pins.map(pin => {
+    const isEditable = (y >= 4 || !hasLabel);
     const pinComponent = <Pin key={`${x},${y}`}
                               x={x}
                               y={y}
+                              isEditable={ isEditable }
                               state={pin ? State.Up : State.Down}
-                              onMouseDown={startPainting}
-                              onMouseEnter={paint}/>;
+                              onMouseDown={isEditable ? startPainting : () => {}}
+                              onMouseEnter={isEditable ? paint : () => {}}/>;
     x += 1;
     if (x == map.pinColumns) {
       x = 0;
