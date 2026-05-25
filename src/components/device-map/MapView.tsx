@@ -59,6 +59,7 @@ export const MapView: React.FunctionComponent<Props> = (
   function setName(name: string | null) {
     if (map != null) {
       map.name = name;
+      map.updateLabel();
       onUpdate(map);
     }
   }
@@ -75,7 +76,7 @@ export const MapView: React.FunctionComponent<Props> = (
           <IonTitle>
             <IonInput value={map?.name || ""}
                       placeholder="Map name"
-                      onIonChange={e => setName(e.detail.value || null)}/>
+                      onIonInput={e => setName(e.detail.value || null)}/>
           </IonTitle>
         </IonToolbar>
       </IonHeader>

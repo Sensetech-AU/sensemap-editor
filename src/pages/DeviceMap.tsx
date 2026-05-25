@@ -64,10 +64,12 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
         break;
     }
 
-    const model = new Model.DeviceMap(name, ...dimensions)
-    await store.create(model);
+    const map = new Model.DeviceMap(name, ...dimensions);
+    map.updateLabel();
+
+    await store.create(map);
     setMapList(await store.list());
-    history.push(`/device-map/map/${model.id}`);
+    history.push(`/device-map/map/${map.id}`);
   }
 
   async function updateMap(map: Model.DeviceMap) {
