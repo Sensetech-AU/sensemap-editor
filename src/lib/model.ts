@@ -4,7 +4,9 @@
  */
 
 import { Temporal } from 'temporal-polyfill-lite';
+import * as Braille from './braille';
 import { UUID, newUuid } from './util';
+import { logger } from './logging';
 
 
 export abstract class Entity {
@@ -42,6 +44,54 @@ export class DeviceMap extends Entity {
     this.pinColumns = pinColumns;
     this.pinRows = pinRows;
     this.pins = new Array(pinColumns * pinRows).fill(false);
+  }
+
+  get canLabel() {
+    return (this.pinColumns >= 6 && this.pinRows >= 3);
+  }
+
+  updateLabel() {
+    // clear the area fully first
+    for (let x = 0; x < this.pinColumns; x++) {
+      for (let y = 0; y < 4; y++) {
+        this.setPin(x, y, false);
+      }
+    }
+
+    // write the name if there is enough physical space to do so
+    const name = this.name || "";
+    if (this.canLabel) {
+      // write a logo marker
+      this.setPin(0, 1, true);
+      this.setPin(1, 1, true);
+      this.setPin(2, 1, true);
+
+      // translate name to braille and display at the top of the map
+      let count = 0;
+      let x  = 4;
+      let y  = 0;
+      for (const cell of Braille.englishToBraile(this.name || '')) {
+        try {
+          this.setPin(x, y, cell.dots[0]);
+          this.setPin(x, y + 1, cell.dots[1]);
+          this.setPin(x, y + 2, cell.dots[2]);
+          this.setPin(x + 1, y, cell.dots[3]);
+          this.setPin(x + 1, y + 1, cell.dots[4]);
+          this.setPin(x + 1, y + 2, cell.dots[5]);
+        } catch (e) {
+          if (e instanceof RangeError) {
+            logger.warn(
+              `Not enough space to print "${name}", short by ${name.length - count}`
+            );
+            break;
+          } else {
+            throw e;
+          }
+        }
+        x = x + 2;
+        count++;
+      }
+    }
   }
 
   setPin(x: number, y: number, value: boolean) {
