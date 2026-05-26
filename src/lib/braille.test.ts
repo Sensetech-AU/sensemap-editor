@@ -30,7 +30,7 @@ test('English letter to Braille cell', () => {
 });
 
 test('English to Braille', () => {
-  expect(braille.englishToBraile('mieou!')).toEqual(
+  expect(braille.englishToBraille('mieou!')).toEqual(
     [
       braille.getEnglishCell('m'),
       braille.getEnglishCell('i'),
@@ -41,7 +41,7 @@ test('English to Braille', () => {
     ]
   );
 
-  expect(braille.englishToBraile('MiEOu!')).toEqual(
+  expect(braille.englishToBraille('MiEOu!')).toEqual(
     [
       braille.getEnglishCell('m'),
       braille.getEnglishCell('i'),

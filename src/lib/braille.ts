@@ -391,7 +391,7 @@ for (const [number, letter] of [
   englishGrade2.set(number, getCell(englishGrade2, letter));
 }
 
-export function englishToBraile(text: string): BrailleCell[] {
+export function englishToBraille(text: string): BrailleCell[] {
   const cells: BrailleCell[] = [];
   for (const char of [...text.toLowerCase()]) {
     let cell = englishGrade2.get(char);
