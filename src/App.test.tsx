@@ -3,9 +3,10 @@
  * All rights reserved.
  */
 
-import React from 'react';
 import { render } from '@testing-library/react';
 import { App } from './App';
+
+import "fake-indexeddb/auto";
 
 test('renders without crashing', () => {
   const { baseElement } = render(<App />);
