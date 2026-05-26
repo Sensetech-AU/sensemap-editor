@@ -364,6 +364,15 @@ const englishGrade2: Map<string, BrailleCell> = new Map([
   )]
 ]);
 
+/**
+ * Looks up a Braille cell corresponding to the given string in a given dictionary.
+ *
+ * @returns the {@link BrailleCell} representing the given letter or
+ * sequence from the given dictionary
+ * @param dictionary - object mapping from a string to {@link BrailleCell}
+ * @param letter - a letter or sequence that exists as a key in the dictionary
+ * @throws {Error} if no matching cell was found
+ */
 export function getCell(dictionary: Map<string, BrailleCell>, letter: string): BrailleCell {
   const cell = dictionary.get(letter);
   if (cell === undefined) {
@@ -372,6 +381,13 @@ export function getCell(dictionary: Map<string, BrailleCell>, letter: string): B
   return cell;
 }
 
+/**
+ * Returns the English Braille cell corresponding to the given string.
+ *
+ * @returns the {@link BrailleCell} representing the given letter or sequence
+ * @param letter - an English Braille letter or sequence
+ * @throws {Error} if no matching cell was found
+ */
 export function getEnglishCell(letter: string): BrailleCell {
   return getCell(englishGrade2, letter);
 }
@@ -391,6 +407,13 @@ for (const [number, letter] of [
   englishGrade2.set(number, getCell(englishGrade2, letter));
 }
 
+/**
+ * Converts a `string` to an array of English {@BrailleCell} instances.
+ *
+ * @returns an array containing the Braille transliteration of the
+ * given text
+ * @param text - a string containing English text
+ */
 export function englishToBraille(text: string): BrailleCell[] {
   const cells: BrailleCell[] = [];
   for (const char of [...text.toLowerCase()]) {

@@ -8,23 +8,83 @@ import { logger } from './logging';
 import { UUID } from './util';
 
 
+/**
+ * An abstract store for persisting specific entity instances.
+ *
+ * This class provides abstract async CRUD operations for storing and
+ * retrieving instances of a specific concrete subclasses of {@link
+ * Entity}, as given by the store instance's `E` type parameter.
+ *
+ * Note that persisted entities are not automatically updated when
+ * modified, their lifecycle including updates must be managed by the
+ * application.
+ *
+ * @typeParam E - concrete type of entity this store can persist
+ */
 export interface Store<E extends Entity> {
 
+  /**
+   * Determines if the store has been initialised.
+   */
   isInitialised: boolean;
 
+  /**
+   * Initialises the store as an async operation.
+   *
+   * @throws {Error} if the store has already been initialised
+   */
   initialise(factory: IDBFactory): Promise<void>;
 
+  /**
+   * Closes, flushes and releases any resources held by the store.
+   *
+   * @throws {Error} if the store has not been initialised
+   */
+  close(): Promise<void>;
+
+  /**
+   * Loads an entity with the given id.
+   *
+   * @returns entity instance with the given id
+   * @param id - UUID identifier of the entity to retrieve
+   * @throws {Error} if no such entity was found
+   */
   load(id: UUID): Promise<E>;
 
+  /**
+   * Lists all known persisted entities.
+   *
+   * @returns an {Array} of all known persisted entities
+   * @throws {Error} if no such entity was found
+   */
   list(): Promise<E[]>;
 
+  /**
+   * Persists a new entity in the store.
+   *
+   * @param entity - instance to be persisted
+   * @throws {Error} if an entity with the same identifier has already
+   * been persisted.
+   */
   create(entity: E): Promise<void>;
 
+  /**
+   * Updates an already known entity in the store.
+   *
+   * @param entity - instance to be updated
+   * @throws {Error} if the instance with the given identifier has not
+   * already been created in the store
+   */
   update(entity: E): Promise<E>;
 
+  /**
+   * Removes an already known entity in the store.
+   *
+   * @param id - identifier of the instance to be updated
+   * @throws {Error} if the instance with the given identifier has not
+   * already been created in the store
+   */
   remove(id: UUID): Promise<void>;
-
-  close(): Promise<void>;
 
 }
 
@@ -35,6 +95,13 @@ interface IDBEvent extends Event {
 
 }
 
+/**
+ * A {@link Store} implementation using the Web Platform IndexDB API.
+ *
+ * Compared to the standard IndexDB API, this implementation provides
+ * a contemporary async based API, and returns entity instances, not
+ * plain data objects.
+ */
 export class IndexDbStore<E extends Entity> implements Store<E> {
 
 
