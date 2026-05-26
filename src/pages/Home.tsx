@@ -8,21 +8,21 @@ import { IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/rea
 import { Temporal } from 'temporal-polyfill-lite';
 
 import * as Storage from '../lib/storage';
-import * as Model from '../lib/model';
+import * as DeviceMapModel from '../lib/model/devicemap';
 
 import { Welcome } from '../components/Welcome';
 import './Home.css';
 
 interface Props {
-  mapStore: Storage.Store<Model.DeviceMap> | null;
+  mapStore: Storage.Store<DeviceMapModel.DeviceMap> | null;
 }
 
 const Home: React.FunctionComponent<Props> = ({ mapStore }) => {
-  const [mapList, setMapList] = React.useState<Model.DeviceMap[]>([]);
+  const [mapList, setMapList] = React.useState<DeviceMapModel.DeviceMap[]>([]);
 
   React.useEffect(() => {
     let ignore = false;
-    async function init(store: Storage.Store<Model.DeviceMap>) {
+    async function init(store: Storage.Store<DeviceMapModel.DeviceMap>) {
       if (!ignore) {
         const maps = await store.list();
         setMapList(maps);

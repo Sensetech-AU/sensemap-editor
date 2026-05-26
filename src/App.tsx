@@ -31,7 +31,7 @@ import '@ionic/react/css/palettes/dark.system.css';
 import './theme/variables.css';
 
 import * as Storage from './lib/storage';
-import * as Model from './lib/model';
+import * as DeviceMapModel from './lib/model/devicemap';
 
 import Home from './pages/Home';
 import { DeviceMap } from './pages/DeviceMap';
@@ -41,10 +41,12 @@ setupIonicReact();
 
 export const App: React.FunctionComponent = () => {
   const [deviceMapStore, setDeviceMapStore] =
-    React.useState<Storage.Store<Model.DeviceMap> | null>(null);
+    React.useState<Storage.Store<DeviceMapModel.DeviceMap> | null>(null);
 
   React.useEffect(() => {
-    const store = new Storage.IndexDbStore<Model.DeviceMap>(Model.DeviceMap);
+    const store = new Storage.IndexDbStore<DeviceMapModel.DeviceMap>(
+      DeviceMapModel.DeviceMap
+    );
     let ignore = false;
 
     async function init() {

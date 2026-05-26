@@ -21,13 +21,13 @@ import {
 } from '@ionic/react';
 import { addOutline, checkmarkDoneOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
 
-import * as Model from '../../lib/model';
+import { DeviceMap } from '../../lib/model/devicemap';
 
 type Props = {
-  maps: Model.DeviceMap[];
-  onOpen: (map: Model.DeviceMap) => void;
+  maps: DeviceMap[];
+  onOpen: (map: DeviceMap) => void;
   onNew: () => void;
-  onDelete: (selected: Model.DeviceMap[]) => void;
+  onDelete: (selected: DeviceMap[]) => void;
 }
 
 export const MapList: React.FunctionComponent<Props> = (
@@ -38,9 +38,9 @@ export const MapList: React.FunctionComponent<Props> = (
   }: Props
 ) => {
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
-  const [selectedMaps, setSelectedMaps] = React.useState<Model.DeviceMap[]>([]);
+  const [selectedMaps, setSelectedMaps] = React.useState<DeviceMap[]>([]);
 
-  function toggleSelection(map: Model.DeviceMap) {
+  function toggleSelection(map: DeviceMap) {
     if (isSelectionMode) {
       const updatedSelection = selectedMaps.includes(map)
         ? selectedMaps.filter(m => m != map)

@@ -3,7 +3,7 @@
  * All rights reserved.
  */
 
-import { Entity } from './model';
+import { Entity } from './model/base';
 import { logger } from './logging';
 import { UUID } from './util';
 

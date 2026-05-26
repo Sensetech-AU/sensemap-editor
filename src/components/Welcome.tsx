@@ -16,12 +16,12 @@ import {
   IonItem
 } from '@ionic/react';
 
-import * as Model from '../lib/model';
+import { DeviceMap } from '../lib/model/devicemap';
 
 import './Welcome.css';
 
 interface Props {
-  maps: Model.DeviceMap[] | null;
+  maps: DeviceMap[] | null;
 }
 
 

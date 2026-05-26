@@ -5,15 +5,15 @@
 
 import React from 'react';
 
-import * as Model from '../../lib/model';
+import { DeviceMap } from '../../lib/model/devicemap';
 
 import './Simulator.css';
 
 import { Pin, State } from './Pin';
 
 type Props = {
-  map: Model.DeviceMap;
-  onUpdate: (map: Model.DeviceMap) => void;
+  map: DeviceMap;
+  onUpdate: (map: DeviceMap) => void;
 }
 
 export const Simulator: React.FunctionComponent<Props> = (

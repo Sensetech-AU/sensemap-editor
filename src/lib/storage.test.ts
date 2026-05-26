@@ -5,7 +5,7 @@
 
 import { IDBFactory } from 'fake-indexeddb';
 
-import * as model from './model';
+import * as model from './model/base';
 import * as storage from './storage';
 
 
