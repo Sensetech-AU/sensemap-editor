@@ -30,18 +30,42 @@ import '@ionic/react/css/palettes/dark.system.css';
 /* Theme variables */
 import './theme/variables.css';
 
-import * as Storage from './lib/storage';
 import * as DeviceMapModel from './lib/model/devicemap';
+import * as SenseMapModel from './lib/model/sensemap';
+import * as Storage from './lib/storage';
 
 import Home from './pages/Home';
 import { DeviceMap } from './pages/DeviceMap';
+import { SenseMap } from './pages/SenseMap';
 
 
 setupIonicReact();
 
 export const App: React.FunctionComponent = () => {
+  const [senseMapStore, setSenseMapStore] =
+    React.useState<Storage.Store<SenseMapModel.SenseMap> | null>(null);
   const [deviceMapStore, setDeviceMapStore] =
     React.useState<Storage.Store<DeviceMapModel.DeviceMap> | null>(null);
+
+  React.useEffect(() => {
+    const store = new Storage.IndexDbStore<SenseMapModel.SenseMap>(
+      SenseMapModel.SenseMap
+    );
+    let ignore = false;
+
+    async function init() {
+      if (!ignore && !store.isInitialised) {
+        await store.initialise(window.indexedDB);
+      }
+      if (!ignore) {
+        setSenseMapStore(store);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   React.useEffect(() => {
     const store = new Storage.IndexDbStore<DeviceMapModel.DeviceMap>(
@@ -68,15 +92,20 @@ export const App: React.FunctionComponent = () => {
       <IonReactRouter>
         <IonRouterOutlet>
           <Route exact path="/home">
-            <Home mapStore={deviceMapStore}/>
+            <Home senseMapStore={senseMapStore}
+                  deviceMapStore={deviceMapStore}/>
           </Route>
           <Route exact path="/">
             <Redirect to="/home" />
           </Route>
-      <Route path="/device-map">
-      { deviceMapStore != null &&
-        <DeviceMap store={deviceMapStore}/> }
-      </Route>
+          <Route path="/sense-map">
+            { senseMapStore != null &&
+              <SenseMap store={senseMapStore}/> }
+          </Route>
+          <Route path="/device-map">
+            { deviceMapStore != null &&
+              <DeviceMap store={deviceMapStore}/> }
+          </Route>
         </IonRouterOutlet>
       </IonReactRouter>
     </IonApp>

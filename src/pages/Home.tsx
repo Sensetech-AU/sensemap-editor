@@ -8,38 +8,62 @@ import { IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/rea
 import { Temporal } from 'temporal-polyfill-lite';
 
 import * as Storage from '../lib/storage';
-import * as DeviceMapModel from '../lib/model/devicemap';
+import { DeviceMap } from '../lib/model/devicemap';
+import { SenseMap } from '../lib/model/sensemap';
 
 import { Welcome } from '../components/Welcome';
 import './Home.css';
 
 interface Props {
-  mapStore: Storage.Store<DeviceMapModel.DeviceMap> | null;
+  senseMapStore: Storage.Store<SenseMap> | null;
+  deviceMapStore: Storage.Store<DeviceMap> | null;
 }
 
-const Home: React.FunctionComponent<Props> = ({ mapStore }) => {
-  const [mapList, setMapList] = React.useState<DeviceMapModel.DeviceMap[]>([]);
+const Home: React.FunctionComponent<Props> = ({ senseMapStore, deviceMapStore }) => {
+  const [senseMapList, setSenseMapList] = React.useState<SenseMap[]>([]);
+  const [deviceMapList, setDeviceMapList] = React.useState<DeviceMap[]>([]);
 
   React.useEffect(() => {
     let ignore = false;
-    async function init(store: Storage.Store<DeviceMapModel.DeviceMap>) {
+    async function init(store: Storage.Store<SenseMap>) {
       if (!ignore) {
         const maps = await store.list();
-        setMapList(maps);
-        //setMapList(
+        setSenseMapList(maps);
+        //setSenseMapList(
         //  maps.toSorted((a, b) => Temporal.Instant.compare(
         //    a.updatedAt, b.updatedAt
         //  ))
         //);
       }
     }
-    if (mapStore != null) {
-      init(mapStore);
+    if (senseMapStore != null) {
+      init(senseMapStore);
     }
     return () => {
       ignore = true;
     };
-  }, [mapStore]);
+  }, [senseMapStore]);
+
+  React.useEffect(() => {
+    let ignore = false;
+    async function init(store: Storage.Store<DeviceMap>) {
+      if (!ignore) {
+        const maps = await store.list();
+        setDeviceMapList(maps);
+        //setDeviceMapList(
+        //  maps.toSorted((a, b) => Temporal.Instant.compare(
+        //    a.updatedAt, b.updatedAt
+        //  ))
+        //);
+      }
+    }
+    if (deviceMapStore != null) {
+      init(deviceMapStore);
+    }
+    return () => {
+      ignore = true;
+    };
+  }, [deviceMapStore]);
 
   return (
     <IonPage>
@@ -49,7 +73,7 @@ const Home: React.FunctionComponent<Props> = ({ mapStore }) => {
         </IonToolbar>
       </IonHeader>
       <IonContent color="light" className="ion-padding">
-        <Welcome maps={mapList}/>
+        <Welcome senseMaps={senseMapList} deviceMaps={deviceMapList}/>
       </IonContent>
     </IonPage>
   );

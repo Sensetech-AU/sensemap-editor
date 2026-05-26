@@ -1,0 +1,121 @@
+/*
+ * Copyright © 2026 Sensetech Pty Ltd.
+ * All rights reserved.
+ */
+
+import React from 'react';
+import {
+  IonButton,
+  IonButtons,
+  IonCheckbox,
+  IonContent,
+  IonHeader,
+  IonIcon,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonTitle,
+  IonToolbar,
+} from '@ionic/react';
+import { addOutline, checkmarkDoneOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
+
+import { SenseMap } from '../../lib/model/sensemap';
+
+type Props = {
+  maps: SenseMap[];
+  onOpen: (map: SenseMap) => void;
+  onNew: () => void;
+  onDelete: (selected: SenseMap[]) => void;
+}
+
+export const MapList: React.FunctionComponent<Props> = (
+  { maps,
+    onOpen,
+    onNew,
+    onDelete
+  }: Props
+) => {
+  const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
+  const [selectedMaps, setSelectedMaps] = React.useState<SenseMap[]>([]);
+
+  function toggleSelection(map: SenseMap) {
+    if (isSelectionMode) {
+      const updatedSelection = selectedMaps.includes(map)
+        ? selectedMaps.filter(m => m != map)
+        : selectedMaps.concat([map]);
+      setSelectedMaps(updatedSelection);
+      if (updatedSelection.length == 0) {
+        setSelectionMode(false);
+      }
+    } else {
+      onOpen(map);
+    }
+  }
+
+  function deleteSelected() {
+    setSelectionMode(false);
+    setSelectedMaps([]);
+    onDelete(selectedMaps);
+  }
+
+  const cards = maps.length == 0
+    ? (
+      <IonItem button
+               detail={true}
+               onClick={() => onNew() }>
+        <IonLabel>Create a map to get started</IonLabel>
+      </IonItem>
+    )
+    : maps.map(
+    map => {
+      let isSelected = selectedMaps.includes(map);
+      return (
+        <IonItem key={map.id}
+                 button
+                 detail={!isSelectionMode}
+                 onClick={() => toggleSelection(map) }>
+          { isSelectionMode &&
+            <IonCheckbox slot="start"
+                         checked={isSelected}
+                         aria-label="Select map"/>
+          }
+          <IonLabel>
+            <p>
+              <b>{ map.name }</b>
+            </p>
+          </IonLabel>
+        </IonItem>
+      );
+    }
+  );
+
+  return (
+    <>
+      <IonHeader>
+        <IonToolbar>
+          <IonTitle color="primary">My Maps</IonTitle>
+          <IonButtons slot="end">
+            { isSelectionMode &&
+            <IonButton aria-label="Deleted selected maps"
+                       disabled={selectedMaps.length == 0}
+                       onClick={deleteSelected}>
+              <IonIcon icon={trashOutline}/>
+              </IonButton> }
+            <IonButton aria-label="Select maps"
+                       disabled={maps.length == 0}
+                       onClick={() => setSelectionMode(!isSelectionMode)}>
+              <IonIcon icon={checkmarkOutline}/>
+            </IonButton>
+            <IonButton aria-label="Create new map"
+                       onClick={() => onNew()}>
+              <IonIcon icon={addOutline}/>
+            </IonButton>
+          </IonButtons>
+        </IonToolbar>
+      </IonHeader>
+      <IonContent>
+        <IonList inset>{ cards }</IonList>
+      </IonContent>
+    </>
+  );
+};

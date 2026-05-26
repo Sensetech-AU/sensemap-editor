@@ -4,37 +4,73 @@
  */
 
 import React from 'react';
-import {
-  useHistory,
-} from 'react-router-dom';
+import * as Router from 'react-router-dom';
 import {
   IonButton,
   IonCard,
   IonCardContent,
   IonCardHeader,
+  IonCardSubtitle,
   IonCardTitle,
   IonItem
 } from '@ionic/react';
 
 import { DeviceMap } from '../lib/model/devicemap';
+import { SenseMap } from '../lib/model/sensemap';
 
 import './Welcome.css';
 
+
 interface Props {
-  maps: DeviceMap[] | null;
+  senseMaps: SenseMap[] | null;
+  deviceMaps: DeviceMap[] | null;
 }
 
+export const Welcome: React.FunctionComponent<Props> = (
+  { senseMaps, deviceMaps }
+) => {
+  const history = Router.useHistory();
 
-export const Welcome: React.FunctionComponent<Props> = ({ maps }) => {
-  const history = useHistory();
-  let content = (
+  let senseMapContent = (
+    <>
+      <p>Add a map to get started</p>
+      <p><IonButton routerLink="/sense-map/add">Add a Map</IonButton></p>
+    </>
+  );
+  if (senseMaps != null && senseMaps.length > 0) {
+    const cards = senseMaps.slice(0, 2).map(
+      map => {
+        return (
+          <IonItem key={map.id}
+                   button
+                   detail={true}
+                   onClick={() => history.push(`/sense-map/map/${map.id}`)}>
+            { map.name }
+          </IonItem>
+        );
+      });
+
+    senseMapContent = (
+      <>
+        { cards }
+        <IonItem key={'all'}
+                 button
+                 detail={true}
+                 onClick={() => history.push('/sense-map')}>
+         View all
+        </IonItem>
+      </>
+    );
+  }
+
+  let deviceMapContent = (
     <>
       <p>Add a map to get started</p>
       <p><IonButton routerLink="/device-map/add">Add a Device Map</IonButton></p>
     </>
   );
-  if (maps != null && maps.length > 0) {
-    const cards = maps.slice(0, 2).map(
+  if (deviceMaps != null && deviceMaps.length > 0) {
+    const cards = deviceMaps.slice(0, 2).map(
       map => {
         return (
           <IonItem key={map.id}
@@ -46,7 +82,7 @@ export const Welcome: React.FunctionComponent<Props> = ({ maps }) => {
         );
       });
 
-    content = (
+    deviceMapContent = (
       <>
         { cards }
         <IonItem key={'all'}
@@ -60,13 +96,25 @@ export const Welcome: React.FunctionComponent<Props> = ({ maps }) => {
   }
 
   return (
+    <>
+    <IonCard>
+      <IonCardHeader>
+        <IonCardTitle>My Maps</IonCardTitle>
+      </IonCardHeader>
+      <IonCardContent>
+        { senseMapContent }
+      </IonCardContent>
+    </IonCard>
+
     <IonCard>
       <IonCardHeader>
         <IonCardTitle>Device Maps</IonCardTitle>
+        <IonCardSubtitle>Device Testing</IonCardSubtitle>
       </IonCardHeader>
       <IonCardContent>
-        { content }
+        { deviceMapContent }
       </IonCardContent>
     </IonCard>
+    </>
   );
 };
