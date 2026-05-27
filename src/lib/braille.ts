@@ -32,6 +32,23 @@ export class BrailleCell {
 
 }
 
+/**
+ * Looks up a Braille cell corresponding to the given string in a given dictionary.
+ *
+ * @returns the {@link BrailleCell} representing the given letter or
+ * sequence from the given dictionary
+ * @param dictionary - object mapping from a string to {@link BrailleCell}
+ * @param letter - a letter or sequence that exists as a key in the dictionary
+ * @throws {Error} if no matching cell was found
+ */
+export function getCell(dictionary: Map<string, BrailleCell>,
+                        letter: string): BrailleCell {
+  const cell = dictionary.get(letter);
+  if (cell === undefined) {
+    throw Error('Unknown letter: "${letter}"');
+  }
+  return cell;
+}
 
 const englishGrade2: Map<string, BrailleCell> = new Map([
   // 1st decade
@@ -347,12 +364,12 @@ const englishGrade2: Map<string, BrailleCell> = new Map([
     false, true,
     false, false
   )],
-  ['letter', BrailleCell.fromLiteral(
+  ['(letter)', BrailleCell.fromLiteral(
     false, false,
     false, true,
     false, true
   )],
-  ['caps', BrailleCell.fromLiteral(
+  ['(caps)', BrailleCell.fromLiteral(
     false, false,
     false, false,
     false, true
@@ -364,33 +381,7 @@ const englishGrade2: Map<string, BrailleCell> = new Map([
   )]
 ]);
 
-/**
- * Looks up a Braille cell corresponding to the given string in a given dictionary.
- *
- * @returns the {@link BrailleCell} representing the given letter or
- * sequence from the given dictionary
- * @param dictionary - object mapping from a string to {@link BrailleCell}
- * @param letter - a letter or sequence that exists as a key in the dictionary
- * @throws {Error} if no matching cell was found
- */
-export function getCell(dictionary: Map<string, BrailleCell>, letter: string): BrailleCell {
-  const cell = dictionary.get(letter);
-  if (cell === undefined) {
-    throw Error('Unknown letter: "${letter}"');
-  }
-  return cell;
-}
-
-/**
- * Returns the English Braille cell corresponding to the given string.
- *
- * @returns the {@link BrailleCell} representing the given letter or sequence
- * @param letter - an English Braille letter or sequence
- * @throws {Error} if no matching cell was found
- */
-export function getEnglishCell(letter: string): BrailleCell {
-  return getCell(englishGrade2, letter);
-}
+englishGrade2.set('(num)', getCell(englishGrade2, 'ble'))
 
 for (const [number, letter] of [
   ['1', 'a'],
@@ -408,6 +399,38 @@ for (const [number, letter] of [
 }
 
 /**
+ * Returns the English Braille cell corresponding to the given string.
+ *
+ * @returns the {@link BrailleCell} representing the given letter or sequence
+ * @param letter - an English Braille letter or sequence
+ * @throws {Error} if no matching cell was found
+ */
+export function getEnglishCell(letter: string): BrailleCell {
+  return getCell(englishGrade2, letter);
+}
+
+enum CharacterType {
+  UPPER,
+  LOWER,
+  NUMBER,
+  SPACE,
+  OTHER
+}
+
+function typeOfCharacter(char: string): CharacterType {
+  if (/\s/.test(char)) {
+    return CharacterType.SPACE;
+  } else if (/\p{Number}/u.test(char)) {
+    return CharacterType.NUMBER;
+  } else if (/\p{Lowercase_Letter}/u.test(char)) {
+    return CharacterType.LOWER;
+  } else if (/\p{Uppercase_Letter}/u.test(char)) {
+    return CharacterType.UPPER;
+  }
+  return CharacterType.OTHER;
+}
+
+/**
  * Converts a `string` to an array of English {@BrailleCell} instances.
  *
  * @returns an array containing the Braille transliteration of the
@@ -415,14 +438,85 @@ for (const [number, letter] of [
  * @param text - a string containing English text
  */
 export function englishToBraille(text: string): BrailleCell[] {
+  const caps = getCell(englishGrade2, '(caps)');
+  const letter = getCell(englishGrade2, '(letter)');
+  const num = getCell(englishGrade2, '(num)');
+
   const cells: BrailleCell[] = [];
-  for (const char of [...text.toLowerCase()]) {
-    let cell = englishGrade2.get(char);
-    if (cell === undefined) {
+  let lastType: CharacterType = CharacterType.SPACE;
+  for (const char of [...text]) {
+    let next = englishGrade2.get(char.toLocaleLowerCase());
+    if (next !== undefined) {
+      let nextType = typeOfCharacter(char);
+      switch (lastType) {
+        case CharacterType.LOWER:
+        case CharacterType.UPPER:
+          switch (nextType) {
+            case CharacterType.LOWER:
+              // common case
+              cells.push(next);
+              break;
+
+            case CharacterType.UPPER:
+              cells.push(caps);
+              cells.push(next);
+              break;
+
+            case CharacterType.NUMBER:
+              cells.push(num);
+              cells.push(next);
+              break;
+
+            default:
+              cells.push(next);
+          }
+          break;
+
+        case CharacterType.NUMBER:
+          switch (nextType) {
+            case CharacterType.LOWER:
+              cells.push(letter);
+              cells.push(next);
+              break;
+
+            case CharacterType.UPPER:
+              cells.push(caps);
+              cells.push(next);
+              break;
+
+            default:
+              cells.push(next);
+          }
+          break;
+
+        case CharacterType.SPACE:
+          switch (nextType) {
+            case CharacterType.SPACE:
+              // coalesce consecutive spaces
+              break;
+
+            case CharacterType.UPPER:
+              cells.push(caps);
+              cells.push(next);
+              break;
+
+            case CharacterType.NUMBER:
+              cells.push(num);
+              cells.push(next);
+              break;
+
+            default:
+              cells.push(next);
+          }
+          break;
+
+        default:
+          cells.push(next);
+      }
+      lastType = nextType;
+    } else {
       logger.warn(`Character not present in englishGrade2 Braille: "${char}"`);
-      cell = getCell(englishGrade2, ' ');
     }
-    cells.push(cell);
   }
   return cells;
 }

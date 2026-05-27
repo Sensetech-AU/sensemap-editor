@@ -75,7 +75,7 @@ export class DeviceMap extends Base.Entity {
       let count = 0;
       let x  = 4;
       let y  = 0;
-      for (const cell of Braille.englishToBraille(name)) {
+      for (const cell of Braille.englishToBraille(name.toLocaleLowerCase())) {
         try {
           this.setPin(x, y, cell.dots[0]);
           this.setPin(x, y + 1, cell.dots[1]);
