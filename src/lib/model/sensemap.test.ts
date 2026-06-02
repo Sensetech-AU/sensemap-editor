@@ -5,6 +5,7 @@
 
 import { IDBFactory } from 'fake-indexeddb';
 
+import * as Demo from './demo';
 import * as SenseMap from './sensemap';
 import * as Storage from '../storage';
 
@@ -21,7 +22,7 @@ describe('SenseMap', () => {
   });
 
   test('persistence', async () => {
-    const map = new SenseMap.SenseMap('test sense-map');
+    const map = Demo.buildStockSensemaps()[0];
 
     const store = new Storage.IndexDbStore<SenseMap.SenseMap>(
       SenseMap.SenseMap
