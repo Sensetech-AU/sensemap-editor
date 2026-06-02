@@ -10,7 +10,13 @@ import * as Storage from '../storage';
 
 describe('SenseMap', () => {
   test('constructor', () => {
-    const map = new SenseMap.SenseMap('test sense-map');
+    const map = new SenseMap.SenseMap(
+      'test sense-map',
+      new SenseMap.Level(
+        'test level',
+        new SenseMap.Room('test room')
+      )
+    );
     expect(map.name).toBe('test sense-map');
   });
 
