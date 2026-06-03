@@ -226,6 +226,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       const txn = this.rwTransaction(name);
       let req = null;
       try {
+        entity.__touch();
         req = txn.objectStore(
           this.entityStoreName
         ).add(
@@ -255,6 +256,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       const txn = this.rwTransaction(name);
       let req = null;
       try {
+        entity.__touch();
         req = txn.objectStore(
           this.entityStoreName
         ).put(

@@ -63,7 +63,7 @@ export abstract class Entity {
   }
 
   // Internal use only
-  __touch(timestamp: Temporal.Instant | null) {
+  __touch(timestamp?: Temporal.Instant) {
     this._updatedAt = timestamp || Temporal.Now.instant();
   }
 
