@@ -128,7 +128,7 @@ export abstract class ObjectStorageAdaptor<T> extends StorageAdaptor<T> {
   override unmarshalData(data: any): T {
     const attrs = this.unmarshalProperties(data);
     const instance: T = Object.create(this.objectType.prototype);
-    Object.assign(instance, attrs);
+    Object.assign(instance as object, attrs);
     return instance;
   }
 
