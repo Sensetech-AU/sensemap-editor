@@ -4,6 +4,8 @@
  */
 
 import * as Base from './base';
+import * as Json from '../json';
+
 
 /**
  * Represent the areas and objects present inside a walled structure.
@@ -15,3 +17,28 @@ export class SenseMap extends Base.Entity {
   }
 
 }
+
+
+class SenseMapAdaptor extends Base.EntityAdaptor<SenseMap> {
+
+  constructor() {
+    super(SenseMap);
+  }
+
+  override marshalProperties(instance: SenseMap): Json.Object {
+    return {
+      ...super.marshalProperties(instance)
+    };
+  }
+
+  override unmarshalProperties(data: Json.Object): Base.AttrObject {
+    return {
+      ...super.unmarshalProperties(data)
+    };
+  }
+
+}
+
+Base.StorageAdaptor.registerAdaptor(
+  SenseMap, new SenseMapAdaptor()
+);
