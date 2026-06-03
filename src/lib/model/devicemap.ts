@@ -5,6 +5,7 @@
 
 import * as Base from './base';
 import * as Braille from '../braille';
+import * as Json from '../json';
 import { logger } from '../logging';
 
 /**
@@ -114,3 +115,34 @@ export class DeviceMap extends Base.Entity {
   }
 
 }
+
+
+class DeviceMapAdaptor extends Base.EntityAdaptor<DeviceMap> {
+
+  constructor() {
+    super(DeviceMap);
+  }
+
+  override marshalProperties(instance: DeviceMap): Json.Object {
+    return {
+      ...super.marshalProperties(instance),
+      pinColumns: instance.pinColumns,
+      pinRows: instance.pinRows,
+      pins: instance.pins,
+    };
+  }
+
+  override unmarshalProperties(data: Json.Object): Base.AttrObject {
+    return {
+      ...super.unmarshalProperties(data),
+      pinColumns: data.pinColumns,
+      pinRows: data.pinRows,
+      pins: data.pins,
+    };
+  }
+
+}
+
+Base.StorageAdaptor.registerAdaptor(
+  DeviceMap, new DeviceMapAdaptor()
+);
