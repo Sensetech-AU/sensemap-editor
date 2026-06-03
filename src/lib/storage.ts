@@ -3,7 +3,8 @@
  * All rights reserved.
  */
 
-import { Entity } from './model/base';
+import * as Base from './model/base';
+import * as Json from './json';
 import { logger } from './logging';
 import { UUID } from './util';
 
@@ -21,7 +22,7 @@ import { UUID } from './util';
  *
  * @typeParam E - concrete type of entity this store can persist
  */
-export interface Store<E extends Entity> {
+export interface Store<E extends Base.Entity> {
 
   /**
    * Determines if the store has been initialised.
@@ -102,14 +103,14 @@ interface IDBEvent extends Event {
  * a contemporary async based API, and returns entity instances, not
  * plain data objects.
  */
-export class IndexDbStore<E extends Entity> implements Store<E> {
+export class IndexDbStore<E extends Base.Entity> implements Store<E> {
 
 
   public get isInitialised() {
     return this.db != null;
   }
 
-  readonly entityType: new (...args: any[]) => E;
+  readonly entityType: Base.Type<E>;
   readonly dbName: string;
   readonly entityStoreName: string;
 
@@ -117,7 +118,7 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
 
   private static IDB_VERSION = 1;
 
-  constructor(entityType: new (...args: any[]) => E) {
+  constructor(entityType: Base.Type<E>) {
     this.entityType = entityType;
     this.dbName = 'SensemapEditor' + entityType.name;
     this.entityStoreName = entityType.name;
@@ -167,7 +168,7 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
         try {
           const data = req.result;
           if (data !== undefined) {
-            resolve(this.newInstance(data));
+            resolve(this.unmarshal(data));
           } else {
             reject(new Error(`No entity found with id: ${id}`));
           }
@@ -201,7 +202,7 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
       req.onsuccess = () => {
         try {
           resolve(
-            req.result.map(data => this.newInstance(data))
+            req.result.map(data => this.unmarshal(data))
           );
         } catch (e) {
           reject(e);
@@ -225,7 +226,12 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
       const txn = this.rwTransaction(name);
       let req = null;
       try {
-        req = txn.objectStore(this.entityStoreName).add(entity);
+        entity.__touch();
+        req = txn.objectStore(
+          this.entityStoreName
+        ).add(
+          this.marshal(entity)
+        );
       } catch (e) {
         txn.abort();
         throw e;
@@ -250,7 +256,12 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
       const txn = this.rwTransaction(name);
       let req = null;
       try {
-        req = txn.objectStore(this.entityStoreName).put(entity);
+        entity.__touch();
+        req = txn.objectStore(
+          this.entityStoreName
+        ).put(
+          this.marshal(entity)
+        );
       } catch (e) {
         txn.abort();
         throw e;
@@ -264,11 +275,9 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
           new Error(
             `Failed to update entity "${entity.id}" in "${name}": ${req.error}`
           )
-          );
-        };
-
-      }
-    );
+        );
+      };
+    });
   }
 
   async remove(id: UUID): Promise<void> {
@@ -312,10 +321,20 @@ export class IndexDbStore<E extends Entity> implements Store<E> {
     });
   }
 
-  private newInstance(data: any): E {
-    const instance: E = Object.create(this.entityType.prototype);
-    Object.assign(instance, data);
-    return instance;
+  private marshal(instance: E) {
+    return Base.StorageAdaptor.adaptorForClass(
+      this.entityType
+    ).marshalInstance(
+      instance
+    );
+  }
+
+  private unmarshal(data: Json.Object): E {
+    return Base.StorageAdaptor.adaptorForClass(
+      this.entityType
+    ).unmarshalData(
+      data
+    );
   }
 
   private roTransaction(storeName: string): IDBTransaction {

@@ -6,6 +6,7 @@
 import { Temporal } from 'temporal-polyfill-lite';
 
 import { UUID, newUuid } from '../util';
+import * as Json from '../json';
 
 
 /**
@@ -20,6 +21,11 @@ import { UUID, newUuid } from '../util';
  * store when changed, this must be manually manged.
  */
 export abstract class Entity {
+
+  static from<E extends Entity>(this: Type<E>, json: string): E {
+    const data = JSON.parse(json);
+    return StorageAdaptor.adaptorForClass(this).unmarshalData(data);
+  }
 
   /** Unique UUID for the entity. */
   readonly id: UUID
@@ -50,9 +56,107 @@ export abstract class Entity {
     this.createdAt = this._updatedAt = Temporal.Now.instant();
   }
 
+  /** Returns a representation of this entity as JSON. */
+  toJson(): string {
+    const data = StorageAdaptor.adaptorForInstance(this).marshalInstance(this);
+    return JSON.stringify(data);
+  }
+
   // Internal use only
-  __touch(timestamp: Temporal.Instant | null) {
+  __touch(timestamp?: Temporal.Instant) {
     this._updatedAt = timestamp || Temporal.Now.instant();
+  }
+
+}
+
+
+//
+// Entity Serialisation/de-serialisation support
+//
+
+export interface Type<T> extends Function { new(...args: any[]): T; }
+
+export interface AttrObject {
+  [k: string]: any
+}
+
+
+export abstract class StorageAdaptor<T> {
+
+  private static adaptors: Map<
+    Type<object>,
+    StorageAdaptor<object>
+  > = new Map();
+
+  static registerAdaptor<RT extends object>(constructor: Type<RT>,
+                                            adaptor: StorageAdaptor<RT>) {
+    this.adaptors.set(constructor, adaptor);
+  }
+
+  static adaptorForClass<CT extends object>(constructor: Type<CT>): StorageAdaptor<CT> {
+    const adaptor = this.adaptors.get(constructor) as StorageAdaptor<CT> | undefined;
+    if (adaptor === undefined) {
+      throw new Error(`No storage adaptor found for ${constructor}`);
+    }
+    return adaptor;
+  }
+
+  static adaptorForInstance<IT extends object>(instance: IT): StorageAdaptor<IT> {
+    return this.adaptorForClass(instance.constructor as Type<IT>);
+  }
+
+  abstract marshalInstance(object: T): Json.Object;
+
+  abstract unmarshalData(data: Json.Object): T;
+
+}
+
+
+export abstract class ObjectStorageAdaptor<T> extends StorageAdaptor<T> {
+
+  private readonly objectType: new (...args: any[]) => T;
+
+  constructor(objectType: new (...args: any[]) => T) {
+    super();
+    this.objectType = objectType;
+  }
+
+  override marshalInstance(instance: T): Json.Object {
+    return this.marshalProperties(instance);
+  }
+
+  override unmarshalData(data: any): T {
+    const attrs = this.unmarshalProperties(data);
+    const instance: T = Object.create(this.objectType.prototype);
+    Object.assign(instance, attrs);
+    return instance;
+  }
+
+  abstract marshalProperties(instance: T): Json.Object;
+
+  abstract unmarshalProperties(data: Json.Object): AttrObject;
+
+}
+
+
+export abstract class EntityAdaptor<E extends Entity> extends ObjectStorageAdaptor<E> {
+
+  override marshalProperties(instance: E): Json.Object {
+    return {
+      id: instance.id,
+      name: instance.name,
+      createdAt: instance.createdAt.epochMilliseconds,
+      updatedAt: instance.updatedAt.epochMilliseconds
+    };
+  }
+
+  override unmarshalProperties(data: Json.Object): AttrObject {
+    return {
+      id: data.id,
+      name: data.name,
+      createdAt: Temporal.Instant.fromEpochMilliseconds(data.createdAt as number),
+      _updatedAt: Temporal.Instant.fromEpochMilliseconds(data.updatedAt as number)
+    };
   }
 
 }
