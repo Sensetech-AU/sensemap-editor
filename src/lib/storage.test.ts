@@ -5,19 +5,31 @@
 
 import { IDBFactory } from 'fake-indexeddb';
 
-import * as model from './model/base';
-import * as storage from './storage';
+import * as Base from './model/base';
+import * as Storage from './storage';
 
 
-class TestEntity extends model.Entity {
+class TestEntity extends Base.Entity {
 
   constructor(name: string) {
     super(name);
   }
+
 }
 
+class TestEntityAdaptor extends Base.EntityAdaptor<TestEntity> {
+
+  constructor() {
+    super(TestEntity);
+  }
+
+}
+
+Base.StorageAdaptor.registerAdaptor(TestEntity, new TestEntityAdaptor());
+
+
 test('Initialise new IndexDbStore', async () => {
-  const idbs = new storage.IndexDbStore<TestEntity>(TestEntity);
+  const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
   expect(idbs.isInitialised).toBe(false);
   await idbs.initialise(new IDBFactory());
   expect(idbs.isInitialised).toBe(true);
@@ -26,7 +38,7 @@ test('Initialise new IndexDbStore', async () => {
 });
 
 test('Round trip entity storage', async () => {
-  const idbs = new storage.IndexDbStore<TestEntity>(TestEntity);
+  const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
   await idbs.initialise(new IDBFactory());
 
   const e1 = new TestEntity('test-round-trip');
@@ -41,7 +53,7 @@ test('Round trip entity storage', async () => {
 });
 
 test('List multiple entities', async () => {
-  const idbs = new storage.IndexDbStore<TestEntity>(TestEntity);
+  const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
   await idbs.initialise(new IDBFactory());
 
   await idbs.create(new TestEntity('test-list-1'));
@@ -58,7 +70,7 @@ test('List multiple entities', async () => {
 });
 
 test('Update entity', async () => {
-  const idbs = new storage.IndexDbStore<TestEntity>(TestEntity);
+  const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
   await idbs.initialise(new IDBFactory());
 
   const e1 = new TestEntity('test-update');
@@ -75,7 +87,7 @@ test('Update entity', async () => {
 });
 
 test('Remove entity', async () => {
-  const idbs = new storage.IndexDbStore<TestEntity>(TestEntity);
+  const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
   await idbs.initialise(new IDBFactory());
 
   const e1 = new TestEntity('test-remove');
