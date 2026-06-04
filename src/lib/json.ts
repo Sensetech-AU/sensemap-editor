@@ -12,10 +12,10 @@ export type Value =
  | boolean
  | null
  | Value[]
- | {[key: string]: Value}
+ | {[key: string]: Value};
 
 export interface Object {
   [k: string]: Value
-}
+};
 
 export type Array = Value[];
