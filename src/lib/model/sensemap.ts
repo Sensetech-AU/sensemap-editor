@@ -46,6 +46,7 @@ export class SenseMap extends Base.Entity {
   public get levels(): Level[] {
     return [...this._levels];
   }
+  private _levels: Level[];
 
   /**
    * Primary entrance level, typically the ground floor.
@@ -53,6 +54,7 @@ export class SenseMap extends Base.Entity {
   public get primaryLevel(): Level {
     return this._primaryLevel;
   }
+  private _primaryLevel: Level;
 
   /**
    * Location of the map's primary floor's primary entrance.
@@ -60,6 +62,7 @@ export class SenseMap extends Base.Entity {
   public get primaryEntranceLocation(): Coordinate.Geographic | null {
     return this._primaryEntranceLocation ? [...this._primaryEntranceLocation] : null;
   }
+  private _primaryEntranceLocation: Coordinate.Geographic | null = null;
 
   /**
    * Geo-coded location of the map's address.
@@ -67,9 +70,10 @@ export class SenseMap extends Base.Entity {
   public get geocodedLocation(): Coordinate.Geographic | null {
     return this._geocodedLocation ? [...this._geocodedLocation] : null;
   }
+  private _geocodedLocation: Coordinate.Geographic | null = null;
 
   /**
-   * Returns the absolute size of one pip, absolute or estimated.
+   * Returns the size of one pip, absolute or estimated.
    *
    * If not null, this value is the physical scale in meters such that
    * the physical value of any relative coordinate value can be found
@@ -79,15 +83,21 @@ export class SenseMap extends Base.Entity {
     return this._absolutePipLength || this._estimatedPipLength;
   }
 
-  private _levels: Level[];
-
-  private _primaryLevel: Level;
-
-  private _primaryEntranceLocation: Coordinate.Geographic | null = null;
-  private _geocodedLocation: Coordinate.Geographic | null = null;
-
-  private _estimatedPipLength: number | null = 1.0;
+  /**
+   * Returns the absolute size of a pip, if known.
+   */
+  public get absolutePipLength(): number | null {
+    return this._absolutePipLength;
+  }
   private _absolutePipLength: number | null = null;
+
+  /**
+   * Returns the estimated size of a pip.
+   */
+  public get estimatedPipLength(): number | null {
+    return this._estimatedPipLength;
+  }
+  private _estimatedPipLength: number | null = 1.0;
 
 
   constructor(name: string, primaryLevel: Level) {
