@@ -112,27 +112,35 @@ export abstract class StorageAdaptor<T> {
 }
 
 
-export abstract class ObjectStorageAdaptor<T> extends StorageAdaptor<T> {
+export interface ClassType {
+  [k: string]: any
+}
 
-  private readonly objectType: new (...args: any[]) => T;
+export abstract class ClassStorageAdaptor<C extends ClassType>
+  extends StorageAdaptor<C> {
 
-  constructor(objectType: new (...args: any[]) => T) {
-    super();
+  static adaptorForData(data: Json.Object): StorageAdaptor<any> {
+    return StorageAdaptor.adaptorForName(data['__type_name'] as string);
+  }
+
+  private readonly objectType: Type<C>;
+
+  constructor(objectType: Type<C>) {
     this.objectType = objectType;
   }
 
-  override marshalInstance(instance: T): Json.Object {
+  override marshalInstance(instance: C): Json.Object {
     return this.marshalProperties(instance);
   }
 
   override unmarshalData(data: any): T {
     const attrs = this.unmarshalProperties(data);
-    const instance: T = Object.create(this.objectType.prototype);
+    const instance: C = Object.create(this.objectType.prototype);
     Object.assign(instance as object, attrs);
     return instance;
   }
 
-  abstract marshalProperties(instance: T): Json.Object;
+  abstract marshalProperties(instance: C): Json.Object;
 
   abstract unmarshalProperties(data: Json.Object): AttrObject;
 
@@ -140,7 +148,7 @@ export abstract class ObjectStorageAdaptor<T> extends StorageAdaptor<T> {
 
 
 export abstract class EntityStorageAdaptor<E extends Entity>
-  extends ObjectStorageAdaptor<E> {
+  extends ClassStorageAdaptor<E> {
 
   override marshalProperties(instance: E): Json.Object {
     return {
