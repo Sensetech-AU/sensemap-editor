@@ -53,9 +53,7 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
     history.push(`/sense-map/map/${map.id}`);
   }
 
-  async function addMap(name: string) {
-    const map = new Model.SenseMap(name);
-
+  async function addMap(map: Model.SenseMap) {
     await store.create(map);
     setMapList(await store.list());
     history.push(`/sense-map/map/${map.id}`);

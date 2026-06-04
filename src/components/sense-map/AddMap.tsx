@@ -15,22 +15,43 @@ import {
   IonList,
   IonTitle,
   IonToolbar,
+  IonSelect,
+  IonSelectOption,
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
+
+import * as Demo from '../../lib/model/demo';
+import * as Model from '../../lib/model/sensemap';
 
 import "./AddMap.css";
 
 type Props = {
   onBack: () => void;
-  onCreate: (name: string) => void;
+  onCreate: (map: Model.SenseMap) => void;
 }
 
 export const AddMap: React.FunctionComponent<Props> = (
   { onBack, onCreate }: Props
 ) => {
   const [name, setName] = React.useState('');
-  const [address, setAddress] = React.useState('');
+  const [stockMaps, _] = React.useState(Demo.buildStockSensemaps());
+  const [stockId, setStockId] = React.useState(stockMaps[0].id);
   const complete = (name.trim() != '');
+
+  function createMap() {
+    const map = stockMaps.find(m => m.id == stockId);
+    if (map === undefined) {
+      throw Error(`Stock map ${stockId} not found`);
+    }
+    map.name = name;
+    onCreate(map);
+  }
+
+  const stockMapItems = stockMaps.map(
+    m => (
+      <IonSelectOption key={m.id} value={m.id}>{ m.name }</IonSelectOption>
+    )
+  );
   return (
     <>
       <IonHeader>
@@ -53,16 +74,17 @@ export const AddMap: React.FunctionComponent<Props> = (
                       placeholder="Home"/>
           </IonItem>
           <IonItem>
-            <IonInput label="Address"
-                      labelPlacement="stacked"
-                      value={address}
-                      onIonInput={e => setAddress(e.detail.value || '')}
-                      placeholder="1 Pitt Street, Sydney"/>
+            <IonSelect label="Stock map"
+                       labelPlacement="stacked"
+                       value={stockId}
+                       onIonChange={e => setStockId(e.detail.value)}>
+              { stockMapItems }
+            </IonSelect>
           </IonItem>
           <IonItem>
              <IonButton
               disabled={!complete}
-              onClick={() => onCreate(name)}>Create New Map</IonButton>
+              onClick={() => createMap()}>Create New Map</IonButton>
           </IonItem>
         </IonList>
       </IonContent>
