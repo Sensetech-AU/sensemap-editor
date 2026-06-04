@@ -216,12 +216,7 @@ export class SenseMap extends Base.Entity {
  * Regions define nodes in an undirected graph, where the segments are
  * edges.
  */
-export abstract class Region {
-
-  /**
-   * Official name of the region.
-   */
-  public name: string | null;
+export abstract class Region extends Base.Entity {
 
   /**
    * Set of the region's segments.
@@ -241,7 +236,7 @@ export abstract class Region {
   }
 
   constructor(name: string | null, segments: Set<Segment>) {
-    this.name = name;
+    super(name);
     this._segments = segments;
   }
 
@@ -302,6 +297,7 @@ export abstract class Region {
 
 }
 
+
 /**
  * Defines the nature of how a segment's two regions are connected.
  */
@@ -315,6 +311,7 @@ export type ConnectionType = (
   typeof ConnectionTypeEnum
 )[keyof typeof ConnectionTypeEnum];
 
+
 /**
  * A representation of part of a region's physical boundary.
  *
@@ -326,7 +323,7 @@ export type ConnectionType = (
  * Segments define the edges in an undirected graph, where regions are
  * the node.
  */
-export abstract class Segment {
+export abstract class Segment extends Base.Entity {
 
   static ConnectionType = ConnectionTypeEnum;
 
@@ -343,6 +340,7 @@ export abstract class Segment {
               b: Region | null,
               connection: ConnectionType,
               line: Coordinate.Cartesian2DLine) {
+    super(null);
     if (a === b) {
       throw new Error(`Segment regions not distinct: ${a}`);
     }
