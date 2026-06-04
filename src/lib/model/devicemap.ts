@@ -117,7 +117,7 @@ export class DeviceMap extends Base.Entity {
 }
 
 
-class DeviceMapAdaptor extends Base.EntityAdaptor<DeviceMap> {
+class DeviceMapAdaptor extends Base.EntityStorageAdaptor<DeviceMap> {
 
   constructor() {
     super(DeviceMap);

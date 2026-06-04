@@ -139,7 +139,8 @@ export abstract class ObjectStorageAdaptor<T> extends StorageAdaptor<T> {
 }
 
 
-export abstract class EntityAdaptor<E extends Entity> extends ObjectStorageAdaptor<E> {
+export abstract class EntityStorageAdaptor<E extends Entity>
+  extends ObjectStorageAdaptor<E> {
 
   override marshalProperties(instance: E): Json.Object {
     return {

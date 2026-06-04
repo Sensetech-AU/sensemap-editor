@@ -19,7 +19,7 @@ export class SenseMap extends Base.Entity {
 }
 
 
-class SenseMapAdaptor extends Base.EntityAdaptor<SenseMap> {
+class SenseMapAdaptor extends Base.EntityStorageAdaptor<SenseMap> {
 
   constructor() {
     super(SenseMap);
