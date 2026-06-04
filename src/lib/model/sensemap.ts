@@ -485,6 +485,35 @@ export class Room extends Region {
     super(name, new Set());
   }
 
+  /**
+   * Returns a closed set of points contained by this segments in region.
+   */
+  points(): Coordinate.Cartesian2DPoint[] {
+    // XXX this works, but is all extremely inefficient
+    const segments = [...this._segments];
+    const points: Coordinate.Cartesian2DPoint[] = [];
+    const current = segments.pop();
+    if (current !== undefined) {
+      points.push(current.line.a, current.line.b);
+    }
+    let lastPoint = points[points.length - 1];
+    while (current !== undefined && segments.length > 0) {
+      const nextSegment = segments.find(
+        s => s.line.a.equals(lastPoint) || s.line.b.equals(lastPoint)
+      );
+      if (nextSegment === undefined) {
+        throw new Error(`Cannot find segment for ${lastPoint} in ${this._segments}`);
+      }
+
+      lastPoint = nextSegment.line.a.equals(lastPoint)
+        ? nextSegment.line.b
+        : nextSegment.line.a;
+      points.push(lastPoint);
+      segments.splice(segments.indexOf(nextSegment), 1);
+    }
+    return points;
+  }
+
 }
 
 
