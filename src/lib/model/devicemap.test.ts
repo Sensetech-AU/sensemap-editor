@@ -21,12 +21,13 @@ describe('DeviceMap', () => {
   test('toJson', () => {
     const map = new DeviceMap.DeviceMap('to-json', 2, 4);
     expect(map.toJson()).toEqual(
-      `{"id":"${map.id}","name":"to-json","createdAt":${map.createdAt.epochMilliseconds},"updatedAt":${map.updatedAt.epochMilliseconds},"pinColumns":2,"pinRows":4,"pins":[false,false,false,false,false,false,false,false]}`
+      `{"__type_name":"Model.DeviceMap.DeviceMap","id":"${map.id}","name":"to-json","createdAt":${map.createdAt.epochMilliseconds},"updatedAt":${map.updatedAt.epochMilliseconds},"pinColumns":2,"pinRows":4,"pins":[false,false,false,false,false,false,false,false]}`
     );
   });
 
   test('from', () => {
     const map = DeviceMap.DeviceMap.from(`{
+      "__type_name": "Model.DeviceMap.DeviceMap",
       "id":"74b17967-f206-40b0-b660-4b3f6ae0899f",
       "name":"from",
       "createdAt":1780453867992,

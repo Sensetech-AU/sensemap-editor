@@ -64,12 +64,13 @@ describe('Entity', () => {
     const entity = new TestEntity('test-to-json');
     entity.member = 'test-to-json-member'
     expect(entity.toJson()).toEqual(
-      `{"id":"${entity.id}","name":"test-to-json","createdAt":${entity.createdAt.epochMilliseconds},"updatedAt":${entity.updatedAt.epochMilliseconds},"member":"test-to-json-member"}`
+      `{"__type_name":"TestEntity","id":"${entity.id}","name":"test-to-json","createdAt":${entity.createdAt.epochMilliseconds},"updatedAt":${entity.updatedAt.epochMilliseconds},"member":"test-to-json-member"}`
     );
   });
 
   test('from', () => {
     const entity = TestEntity.from(`{
+      "__type_name": "TestEntity",
       "id":"770b6eb3-f652-41a2-9b02-20c4806cbcea",
       "name":"test-from",
       "createdAt":0,

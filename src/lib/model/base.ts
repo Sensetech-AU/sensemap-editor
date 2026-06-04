@@ -146,6 +146,10 @@ export interface ClassType {
 export abstract class ClassStorageAdaptor<C extends ClassType>
   extends StorageAdaptor<C> {
 
+  static adaptorForData(data: Json.Object): StorageAdaptor<any> {
+    return StorageAdaptor.adaptorForName(data['__type_name'] as string);
+  }
+
   private readonly objectType: Type<C>;
 
   constructor(typeName: string, objectType: Type<C>) {
@@ -154,7 +158,10 @@ export abstract class ClassStorageAdaptor<C extends ClassType>
   }
 
   override marshalInstance(instance: C): Json.Object {
-    return this.marshalProperties(instance);
+    return {
+      '__type_name': this.typeName,
+      ...this.marshalProperties(instance)
+    }
   }
 
   override unmarshalData(data: Json.Object): C {
