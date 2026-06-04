@@ -7,6 +7,7 @@ import * as Base from './base';
 import * as Coordinate from './coordinate';
 import * as Json from '../json';
 import { logger } from '../logging';
+import { UUID } from '../util';
 
 
 /**
@@ -129,10 +130,10 @@ export class SenseMap extends Base.Entity {
 
     function externalPassageTo(level: Level): Passage {
       for (const passage of externalPassages) {
-        if (level.rooms.includes(passage.a)) {
+        if (level.hasRoom(passage.a)) {
           return passage;
         }
-        if (passage.b != null && level.rooms.includes(passage.b)) {
+        if (passage.b != null && level.hasRoom(passage.b)) {
           return passage;
         }
       }
@@ -151,7 +152,7 @@ export class SenseMap extends Base.Entity {
       for (const segment of level.segments) {
         if (segment.connection == Segment.ConnectionType.EXTERNAL &&
             segment instanceof Passage &&
-            (segment.a == via || segment.b == via)) {
+            (segment.a == via.id || segment.b == via.id)) {
           return segment;
         }
       }
@@ -327,8 +328,18 @@ export abstract class Segment extends Base.Entity {
 
   static ConnectionType = ConnectionTypeEnum;
 
-  readonly a: Region;
-  readonly b: Region | null;
+  // XXX would like to store actual references to the regions `a` and
+  // `b` here instead of their ids, but that creates a loop in the
+  // object graph that is too much work to retrieve from storage
+  // without a fully-featured ORM layer
+
+  /** Identifier of a region this segment forms the boundary of. */
+  readonly a: UUID;
+
+  /** Identifier of another region this segment forms the boundary of, if any. */
+  readonly b: UUID | null;
+
+  /** Type of connection between region `a` to `b` */
   readonly connection: ConnectionType;
 
   get line() {
@@ -347,8 +358,8 @@ export abstract class Segment extends Base.Entity {
     if (b === null && connection == ConnectionTypeEnum.INTERNAL) {
       throw new Error('Segment has internal connection but no "b" region');
     }
-    this.a = a;
-    this.b = b;
+    this.a = a.id;
+    this.b = b?.id || null;
     this.connection = connection;
     this._line = line;
   }
@@ -429,11 +440,23 @@ export class Level extends Region {
     }
     this._rooms.push(room);
     for (const segment of room.segments) {
-      this.segments.add(segment);
+      this._segments.add(segment);
     }
   }
 
-  _translate(x: number, y: number) {
+  public hasRoom(id: UUID): boolean {
+    return (this._rooms.find(r => r.id == id) !== undefined);
+  }
+
+  public getRoom(id: UUID): Room {
+    const room = this._rooms.find(r => r.id == id);
+    if (room === undefined) {
+      throw new Error(`No such room: ${id}`);
+    }
+    return room;
+  }
+
+ _translate(x: number, y: number) {
     logger.debug(`Translating ${this} by (${x},${y})`);
     for (const segment of this._segments) {
       segment.translate(x, y);

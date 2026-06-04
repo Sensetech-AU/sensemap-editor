@@ -148,7 +148,7 @@ class RegionBuilder<T extends SenseMap.Region> {
           `New segment type ${segment} does not match existing type ${append}`
         );
       }
-      if (append.a !== other?.region) {
+      if (append.a !== other?.region.id) {
         throw new Error(
           `Existing segment region ${segment.a} does not match other ${other}`
         );
