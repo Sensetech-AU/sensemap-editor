@@ -119,10 +119,6 @@ export interface ClassType {
 export abstract class ClassStorageAdaptor<C extends ClassType>
   extends StorageAdaptor<C> {
 
-  static adaptorForData(data: Json.Object): StorageAdaptor<any> {
-    return StorageAdaptor.adaptorForName(data['__type_name'] as string);
-  }
-
   private readonly objectType: Type<C>;
 
   constructor(objectType: Type<C>) {
