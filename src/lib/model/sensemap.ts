@@ -547,13 +547,30 @@ class SenseMapAdaptor extends Base.EntityStorageAdaptor<SenseMap> {
 
   override marshalProperties(instance: SenseMap): Json.Object {
     return {
-      ...super.marshalProperties(instance)
+      ...super.marshalProperties(instance),
+      levels: [...instance.levels].map(
+        l => Base.StorageAdaptor.adaptorForClass(Level).marshalInstance(l)
+      ),
+      primaryLevel: instance.primaryLevel.id,
+      primaryEntranceLocation: instance.primaryEntranceLocation as Json.Value,
+      geocodedLocation: instance.geocodedLocation as Json.Value,
+      absolutePipLength: instance.absolutePipLength,
+      estimatedPipLength: instance.estimatedPipLength
     };
   }
 
   override unmarshalProperties(data: Json.Object): Base.AttrObject {
+    const levels = (data.levels as Json.Object[]).map(
+      l => Base.StorageAdaptor.adaptorForClass(Level).unmarshalData(l)
+    );
     return {
-      ...super.unmarshalProperties(data)
+      ...super.unmarshalProperties(data),
+      _levels: levels,
+      _primaryLevel: levels.find(l => l.id == data.primaryLevel),
+      _primaryEntranceLocation: data.primaryEntranceLocation,
+      _geocodedLocation: data.geocodedLocation as Json.Value,
+      _absolutePipLength: data.absolutePipLength,
+      _estimatedPipLength: data.estimatedPipLength,
     };
 
   }
@@ -563,3 +580,164 @@ class SenseMapAdaptor extends Base.EntityStorageAdaptor<SenseMap> {
 Base.StorageAdaptor.registerAdaptor(
   SenseMap, new SenseMapAdaptor()
 );
+
+
+abstract class RegionAdaptor<R extends Region>
+  extends Base.EntityStorageAdaptor<R> {
+
+  constructor(name: string, regionType: Base.Type<R>) {
+    super(name, regionType);
+  }
+
+  override marshalProperties(instance: R): Json.Object {
+    return {
+      ...super.marshalProperties(instance),
+      segments: [...instance.segments].map(
+        segment => Base.StorageAdaptor.adaptorForClass(
+          segment.constructor as Base.Type<Segment>
+        ).marshalInstance(segment)
+      )
+    };
+  }
+
+  override unmarshalProperties(data: Json.Object): Base.AttrObject {
+    return {
+      ...super.unmarshalProperties(data),
+      _segments: new Set(
+        (data.segments as Json.Object[]).map(
+          segment => Base.ClassStorageAdaptor.adaptorForData(
+            segment
+          ).unmarshalData(segment)
+        )
+      )
+    };
+
+  }
+
+}
+
+
+class LevelAdaptor extends RegionAdaptor<Level> {
+
+  constructor() {
+    super('Model.SenseMap.Level', Level);
+  }
+
+  override marshalProperties(instance: Level): Json.Object {
+    return {
+      ...super.marshalProperties(instance),
+      rooms: [...instance.rooms].map(
+        room => Base.StorageAdaptor.adaptorForClass(
+          room.constructor as Base.Type<Room>
+        ).marshalInstance(room)
+      )
+    };
+  }
+
+  override unmarshalProperties(data: Json.Object): Base.AttrObject {
+    return {
+      ...super.unmarshalProperties(data),
+      _rooms: (data.rooms as Json.Object[]).map(
+        room => Base.ClassStorageAdaptor.adaptorForData(
+          room
+        ).unmarshalData(room)
+      )
+    };
+
+  }
+
+}
+
+class RoomAdaptor extends RegionAdaptor<Room> {
+
+  constructor() {
+    super('Model.SenseMap.Room', Room);
+  }
+
+}
+
+class ThresholdAdaptor extends RegionAdaptor<Threshold> {
+
+  constructor() {
+    super('Model.SenseMap.Threshold', Threshold);
+  }
+
+}
+
+Base.StorageAdaptor.registerAdaptor(Level, new LevelAdaptor());
+Base.StorageAdaptor.registerAdaptor(Room, new RoomAdaptor());
+Base.StorageAdaptor.registerAdaptor(Threshold, new ThresholdAdaptor());
+
+
+class SegmentAdaptor<R extends Segment> extends Base.EntityStorageAdaptor<R> {
+
+  constructor(name: string, segmentType: Base.Type<R>) {
+    super(name, segmentType);
+  }
+
+  override marshalProperties(instance: R): Json.Object {
+    const line = instance.line;
+    return {
+      ...super.marshalProperties(instance),
+      a: instance.a,
+      b: instance.b,
+      connection: instance.connection,
+      line: {
+        a: { x: line.a.x, y: line.a.y },
+        b: { x: line.b.x, y: line.b.y },
+      }
+    };
+  }
+
+  override unmarshalProperties(data: Json.Object): Base.AttrObject {
+    const line = data.line as Json.Object;
+    const lineA = line.a as Json.Object;
+    const lineB = line.b as Json.Object;
+    return {
+      ...super.unmarshalProperties(data),
+      a: data.a,
+      b: data.b,
+      connection: data.connection as ConnectionType,
+      _line: new Coordinate.Cartesian2DLine(
+        new Coordinate.Cartesian2DPoint(
+          lineA.x as number,
+          lineA.y as number
+        ),
+        new Coordinate.Cartesian2DPoint(
+          lineB.x as number,
+          lineB.y as number
+        ),
+     )
+    };
+
+  }
+
+}
+
+class WallAdaptor extends SegmentAdaptor<Wall> {
+
+  constructor() {
+    super('Model.SenseMap.Wall', Wall);
+  }
+
+}
+
+class WindowAdaptor extends SegmentAdaptor<Window> {
+
+  constructor() {
+    super('Model.SenseMap.Window', Window);
+  }
+
+}
+
+class PassageAdaptor extends SegmentAdaptor<Passage> {
+
+  constructor() {
+    super('Model.SenseMap.Passage', Passage);
+  }
+
+}
+
+Base.StorageAdaptor.registerAdaptor(Wall, new WallAdaptor());
+Base.StorageAdaptor.registerAdaptor(Window, new WindowAdaptor());
+Base.StorageAdaptor.registerAdaptor(Passage, new PassageAdaptor());
