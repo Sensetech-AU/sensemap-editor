@@ -1,0 +1,49 @@
+
+svg {
+  width: 100%;
+}
+
+.handle {
+  stroke: none;
+  fill: grey;
+}
+
+.handle:hover {
+  fill: red;
+}
+
+.segment {
+  stroke-linecap: round;
+  stroke-width: 4px;
+}
+
+.segment:hover {
+  stroke: red !important;
+}
+
+.segment.wall {
+  stroke: black;
+}
+
+.segment.window {
+  stroke: blue;
+}
+
+.segment.passage.external {
+  stroke: green;
+}
+
+.segment.passage.internal {
+  stroke: green;
+  stroke-dasharray: 10;
+  stroke-width: 2px;
+}
+
+.region.room {
+  fill: #EEEEEE;
+  transition: fill 0.25s ease;
+}
+
+.region.room:hover {
+  fill: #E5E5E5;
+}

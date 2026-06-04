@@ -19,14 +19,16 @@ import {
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
-import { SenseMap } from '../../lib/model/sensemap';
+import * as Model from '../../lib/model/sensemap';
 import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/util';
 
+import { SenseMap } from './SenseMap';
+
 
 interface Props {
-  store: Storage.Store<SenseMap>;
-  onUpdate: (map: SenseMap) => void;
+  store: Storage.Store<Model.SenseMap>;
+  onUpdate: (map: Model.SenseMap) => void;
   onBack: () => void;
 }
 
@@ -38,7 +40,7 @@ export const MapView: React.FunctionComponent<Props> = (
   { store, onUpdate, onBack }: Props
 ) => {
   const { id } = Router.useParams<Params>();
-  const [ map, setMap ] = React.useState<SenseMap | null>(null);
+  const [ map, setMap ] = React.useState<Model.SenseMap | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
@@ -79,7 +81,7 @@ export const MapView: React.FunctionComponent<Props> = (
       <IonContent color="light" className="ion-padding">
         <IonCard>
           <IonCardContent>
-            Map goes here
+            {map != null ? <SenseMap map={map} onUpdate={onUpdate}/> : null }
           </IonCardContent>
         </IonCard>
       </IonContent>
