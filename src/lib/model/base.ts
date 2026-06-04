@@ -105,9 +105,9 @@ export abstract class StorageAdaptor<T> {
     return this.adaptorForClass(instance.constructor as Type<IT>);
   }
 
-  abstract marshalInstance(object: T): Json.Object;
+  abstract marshalInstance(object: T): Json.Value;
 
-  abstract unmarshalData(data: Json.Object): T;
+  abstract unmarshalData(data: Json.Value): T;
 
 }
 
@@ -133,7 +133,7 @@ export abstract class ClassStorageAdaptor<C extends ClassType>
     return this.marshalProperties(instance);
   }
 
-  override unmarshalData(data: any): T {
+  override unmarshalData(data: Json.Object): C {
     const attrs = this.unmarshalProperties(data);
     const instance: C = Object.create(this.objectType.prototype);
     Object.assign(instance as object, attrs);
