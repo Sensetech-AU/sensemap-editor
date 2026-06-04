@@ -83,18 +83,26 @@ export interface AttrObject {
 
 export abstract class StorageAdaptor<T> {
 
-  private static adaptors: Map<
+  private static adaptorsByClass: Map<
     Type<object>,
+    StorageAdaptor<object>
+  > = new Map();
+
+  private static adaptorsByName: Map<
+    string,
     StorageAdaptor<object>
   > = new Map();
 
   static registerAdaptor<RT extends object>(constructor: Type<RT>,
                                             adaptor: StorageAdaptor<RT>) {
-    this.adaptors.set(constructor, adaptor);
+    this.adaptorsByClass.set(constructor, adaptor);
+    this.adaptorsByName.set(adaptor.typeName, adaptor);
   }
 
   static adaptorForClass<CT extends object>(constructor: Type<CT>): StorageAdaptor<CT> {
-    const adaptor = this.adaptors.get(constructor) as StorageAdaptor<CT> | undefined;
+    const adaptor = this.adaptorsByClass.get(
+      constructor
+    ) as StorageAdaptor<CT> | undefined;
     if (adaptor === undefined) {
       throw new Error(`No storage adaptor found for ${constructor}`);
     }
@@ -103,6 +111,25 @@ export abstract class StorageAdaptor<T> {
 
   static adaptorForInstance<IT extends object>(instance: IT): StorageAdaptor<IT> {
     return this.adaptorForClass(instance.constructor as Type<IT>);
+  }
+
+  static adaptorForName<CT extends object>(name: string): StorageAdaptor<CT> {
+    const adaptor = this.adaptorsByName.get(
+      name
+    ) as StorageAdaptor<CT> | undefined;
+    if (adaptor === undefined) {
+      throw new Error(`No storage adaptor found for ${name}`);
+    }
+    return adaptor;
+  }
+
+  public readonly typeName: string;
+
+  constructor(typeName: string) {
+    if (typeName == null) {
+      throw new Error('Type name is null');
+    }
+    this.typeName = typeName;
   }
 
   abstract marshalInstance(object: T): Json.Value;
@@ -121,7 +148,8 @@ export abstract class ClassStorageAdaptor<C extends ClassType>
 
   private readonly objectType: Type<C>;
 
-  constructor(objectType: Type<C>) {
+  constructor(typeName: string, objectType: Type<C>) {
+    super(typeName);
     this.objectType = objectType;
   }
 
@@ -145,6 +173,10 @@ export abstract class ClassStorageAdaptor<C extends ClassType>
 
 export abstract class EntityStorageAdaptor<E extends Entity>
   extends ClassStorageAdaptor<E> {
+
+  constructor(typeName: string, entityType: Type<E>) {
+    super(typeName, entityType);
+  }
 
   override marshalProperties(instance: E): Json.Object {
     return {

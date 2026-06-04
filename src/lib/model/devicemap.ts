@@ -120,7 +120,7 @@ export class DeviceMap extends Base.Entity {
 class DeviceMapAdaptor extends Base.EntityStorageAdaptor<DeviceMap> {
 
   constructor() {
-    super(DeviceMap);
+    super('Model.DeviceMap.DeviceMap', DeviceMap);
   }
 
   override marshalProperties(instance: DeviceMap): Json.Object {
@@ -143,6 +143,4 @@ class DeviceMapAdaptor extends Base.EntityStorageAdaptor<DeviceMap> {
 
 }
 
-Base.StorageAdaptor.registerAdaptor(
-  DeviceMap, new DeviceMapAdaptor()
-);
+Base.StorageAdaptor.registerAdaptor(DeviceMap, new DeviceMapAdaptor());

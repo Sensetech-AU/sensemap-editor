@@ -24,7 +24,7 @@ class TestEntity extends Base.Entity {
 class TestEntityAdaptor extends Base.EntityStorageAdaptor<TestEntity> {
 
   constructor() {
-    super(TestEntity);
+    super(TestEntity.name, TestEntity);
   }
 
   override marshalProperties(instance: TestEntity): Json.Object {
