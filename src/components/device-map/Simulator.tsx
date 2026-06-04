@@ -27,7 +27,6 @@ export const Simulator: React.FunctionComponent<Props> = (
   };
 
   function startPainting(x: number, y: number, state: State) {
-    console.log(map);
     switch (state) {
       case State.Down:
         map.setPin(x, y, false);
