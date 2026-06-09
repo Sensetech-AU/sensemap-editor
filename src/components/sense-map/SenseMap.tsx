@@ -12,8 +12,8 @@ import './SenseMap.css';
 
 
 interface Props {
-  map: Model.SenseMap;
-  onUpdate: (map: Model.SenseMap) => void;
+  map: Model.Map;
+  onUpdate: (map: Model.Map) => void;
 }
 
 interface Params {

@@ -27,7 +27,7 @@ import "./AddMap.css";
 
 type Props = {
   onBack: () => void;
-  onCreate: (map: Model.SenseMap) => void;
+  onCreate: (map: Model.Map) => void;
 }
 
 export const AddMap: React.FunctionComponent<Props> = (

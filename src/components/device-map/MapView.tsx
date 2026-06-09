@@ -22,14 +22,14 @@ import {
 import { arrowBackOutline } from 'ionicons/icons';
 
 import { Simulator } from './Simulator';
-import { DeviceMap } from '../../lib/model/devicemap';
+import * as Model from '../../lib/model/devicemap';
 import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/util';
 
 
 interface Props {
-  store: Storage.Store<DeviceMap>;
-  onUpdate: (map: DeviceMap) => void;
+  store: Storage.Store<Model.Map>;
+  onUpdate: (map: Model.Map) => void;
   onBack: () => void;
 }
 
@@ -41,7 +41,7 @@ export const MapView: React.FunctionComponent<Props> = (
   { store, onUpdate, onBack }: Props
 ) => {
   const { id } = useParams<Params>();
-  const [map, setMap] = useState<DeviceMap | null>(null);
+  const [map, setMap] = useState<Model.Map | null>(null);
 
   React.useEffect(() => {
     let ignore = false;

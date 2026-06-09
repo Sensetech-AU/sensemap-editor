@@ -23,11 +23,11 @@ import * as Storage from '../lib/storage';
 
 
 interface Props {
-  store: Storage.Store<Model.DeviceMap>;
+  store: Storage.Store<Model.Map>;
 }
 
 export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
-  const [mapList, setMapListImp] = React.useState<Model.DeviceMap[]>([]);
+  const [mapList, setMapListImp] = React.useState<Model.Map[]>([]);
   const history = useHistory();
 
   React.useEffect(() => {
@@ -43,13 +43,13 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
     };
   }, []);
 
-  function setMapList(maps: Model.DeviceMap[]): void {
+  function setMapList(maps: Model.Map[]): void {
     setMapListImp(
       maps.toSorted((a, b) => (a.name || "").localeCompare(b.name || ""))
     );
   }
 
-  function showMap(map: Model.DeviceMap) {
+  function showMap(map: Model.Map) {
     history.push(`/device-map/map/${map.id}`);
   }
 
@@ -64,7 +64,7 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
         break;
     }
 
-    const map = new Model.DeviceMap(name, ...dimensions);
+    const map = new Model.Map(name, ...dimensions);
     map.updateLabel();
 
     await store.create(map);
@@ -72,12 +72,12 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
     history.push(`/device-map/map/${map.id}`);
   }
 
-  async function updateMap(map: Model.DeviceMap) {
+  async function updateMap(map: Model.Map) {
     await store.update(map);
     setMapList(await store.list());
   }
 
-  async function deleteMaps(maps: Model.DeviceMap[]) {
+  async function deleteMaps(maps: Model.Map[]) {
     for (const map of maps) {
       await store.remove(map.id);
     }

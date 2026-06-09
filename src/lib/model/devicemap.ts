@@ -34,7 +34,7 @@ import { logger } from '../logging';
  * where the entity name of the maps will be rendered if present and
  * the pin configuration is large enough to do so.
  */
-export class DeviceMap extends Base.Entity {
+export class Map extends Base.Entity {
 
   readonly pinColumns: number;
   readonly pinRows: number;
@@ -117,13 +117,13 @@ export class DeviceMap extends Base.Entity {
 }
 
 
-class DeviceMapAdaptor extends Base.EntityStorageAdaptor<DeviceMap> {
+class MapAdaptor extends Base.EntityStorageAdaptor<Map> {
 
   constructor() {
-    super('Model.DeviceMap.DeviceMap', DeviceMap);
+    super('Model.DeviceMap.Map', Map);
   }
 
-  override marshalProperties(instance: DeviceMap): Json.Object {
+  override marshalProperties(instance: Map): Json.Object {
     return {
       ...super.marshalProperties(instance),
       pinColumns: instance.pinColumns,
@@ -143,4 +143,4 @@ class DeviceMapAdaptor extends Base.EntityStorageAdaptor<DeviceMap> {
 
 }
 
-Base.StorageAdaptor.registerAdaptor(DeviceMap, new DeviceMapAdaptor());
+Base.StorageAdaptor.registerAdaptor(Map, new MapAdaptor());

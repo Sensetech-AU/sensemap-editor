@@ -187,7 +187,7 @@ class RegionBuilder<T extends SenseMap.Region> {
 }
 
 
-export function buildStockSensemaps(): SenseMap.SenseMap[] {
+export function buildStockSensemaps(): SenseMap.Map[] {
   logger.debug('Building Piper St')
 
   const living = new RegionBuilder(new SenseMap.Room('Living'));
@@ -324,7 +324,7 @@ export function buildStockSensemaps(): SenseMap.SenseMap[] {
 
   logger.debug(() => `${upper} bounds: ${upper.bounds}`);
 
-  const piperStreet = new SenseMap.SenseMap(
+  const piperStreet = new SenseMap.Map(
     'Piper Street',
     ground
   );

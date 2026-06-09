@@ -15,15 +15,15 @@ import {
   IonItem
 } from '@ionic/react';
 
-import { DeviceMap } from '../lib/model/devicemap';
-import { SenseMap } from '../lib/model/sensemap';
+import * as DeviceMap from '../lib/model/devicemap';
+import * as SenseMap from '../lib/model/sensemap';
 
 import './Welcome.css';
 
 
 interface Props {
-  senseMaps: SenseMap[] | null;
-  deviceMaps: DeviceMap[] | null;
+  senseMaps: SenseMap.Map[] | null;
+  deviceMaps: DeviceMap.Map[] | null;
 }
 
 export const Welcome: React.FunctionComponent<Props> = (

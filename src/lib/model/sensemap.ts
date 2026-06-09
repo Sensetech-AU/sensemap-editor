@@ -38,7 +38,7 @@ import { UUID } from '../util';
  * longitude coordinates of the map is known, it should (but may not
  * be) the location of the centre of the primary entrance.
  */
-export class SenseMap extends Base.Entity {
+export class Map extends Base.Entity {
 
   /**
    * Ordered list of levels, from lowest to highest, in the map.
@@ -568,13 +568,13 @@ export class Item {
 }
 
 
-class SenseMapAdaptor extends Base.EntityStorageAdaptor<SenseMap> {
+class MapAdaptor extends Base.EntityStorageAdaptor<Map> {
 
   constructor() {
-    super('Model.SenseMap.SenseMap', SenseMap);
+    super('Model.SenseMap.Map', Map);
   }
 
-  override marshalProperties(instance: SenseMap): Json.Object {
+  override marshalProperties(instance: Map): Json.Object {
     return {
       ...super.marshalProperties(instance),
       levels: [...instance.levels].map(
@@ -607,7 +607,7 @@ class SenseMapAdaptor extends Base.EntityStorageAdaptor<SenseMap> {
 }
 
 Base.StorageAdaptor.registerAdaptor(
-  SenseMap, new SenseMapAdaptor()
+  Map, new MapAdaptor()
 );
 
 

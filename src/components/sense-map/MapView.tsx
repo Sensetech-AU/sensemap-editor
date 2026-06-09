@@ -27,8 +27,8 @@ import { SenseMap } from './SenseMap';
 
 
 interface Props {
-  store: Storage.Store<Model.SenseMap>;
-  onUpdate: (map: Model.SenseMap) => void;
+  store: Storage.Store<Model.Map>;
+  onUpdate: (map: Model.Map) => void;
   onBack: () => void;
 }
 
@@ -40,7 +40,7 @@ export const MapView: React.FunctionComponent<Props> = (
   { store, onUpdate, onBack }: Props
 ) => {
   const { id } = Router.useParams<Params>();
-  const [ map, setMap ] = React.useState<Model.SenseMap | null>(null);
+  const [ map, setMap ] = React.useState<Model.Map | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
