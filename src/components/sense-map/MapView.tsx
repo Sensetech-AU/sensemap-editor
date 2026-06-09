@@ -10,25 +10,32 @@ import {
   IonButtons,
   IonCard,
   IonCardContent,
+  IonCol,
   IonContent,
+  IonGrid,
   IonHeader,
   IonIcon,
   IonInput,
+  IonRow,
   IonTitle,
   IonToolbar
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
-import * as Model from '../../lib/model/sensemap';
+import * as DeviceMap from '../../lib/model/devicemap';
+import * as SenseMap from '../../lib/model/sensemap';
 import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/uuid';
 
-import { SenseMap } from './SenseMap';
+import { SenseMap as SenseMapPane } from './SenseMap';
+import { Simulator } from '../device-map/Simulator';
+
+import './MapView.css'
 
 
 interface Props {
-  store: Storage.Store<Model.Map>;
-  onUpdate: (map: Model.Map) => void;
+  store: Storage.Store<SenseMap.Map>;
+  onUpdate: (map: SenseMap.Map) => void;
   onBack: () => void;
 }
 
@@ -40,13 +47,34 @@ export const MapView: React.FunctionComponent<Props> = (
   { store, onUpdate, onBack }: Props
 ) => {
   const { id } = Router.useParams<Params>();
-  const [ map, setMap ] = React.useState<Model.Map | null>(null);
+  const [
+    senseMap, setSenseMap
+  ] = React.useState<SenseMap.Map | null>(null);
+  const [
+    deviceMap, setDeviceMap
+  ] = React.useState<DeviceMap.Map>(
+    new DeviceMap.Map(
+      '',
+      DeviceMap.DefaultDimensions.pinColumns,
+      DeviceMap.DefaultDimensions.pinRows
+    )
+  );
 
   React.useEffect(() => {
     let ignore = false;
     async function init() {
       if (!ignore) {
-        setMap(await store.load(id));
+        const senseMap = await store.load(id);
+        const deviceMap = new DeviceMap.Map(
+            senseMap.name || '',
+            DeviceMap.DefaultDimensions.pinColumns,
+            DeviceMap.DefaultDimensions.pinRows
+        );
+        if (deviceMap.canLabel) {
+          deviceMap.updateLabel();
+        }
+        setSenseMap(senseMap);
+        setDeviceMap(deviceMap);
       }
     }
     init();
@@ -56,9 +84,20 @@ export const MapView: React.FunctionComponent<Props> = (
   }, [id]);
 
   function setName(name: string | null) {
-    if (map != null) {
-      map.name = name;
-      onUpdate(map);
+    if (senseMap != null) {
+      senseMap.name = name;
+
+      const deviceMap = new DeviceMap.Map(
+        senseMap.name || '',
+        DeviceMap.DefaultDimensions.pinColumns,
+        DeviceMap.DefaultDimensions.pinRows
+      );
+      if (deviceMap.canLabel) {
+        deviceMap.updateLabel();
+      }
+
+      onUpdate(senseMap);
+      setDeviceMap(deviceMap);
     }
   }
 
@@ -72,18 +111,36 @@ export const MapView: React.FunctionComponent<Props> = (
             </IonButton>
           </IonButtons>
           <IonTitle>
-            <IonInput value={map?.name || ""}
+            <IonInput value={senseMap?.name || ""}
                       placeholder="Map name"
                       onIonInput={e => setName(e.detail.value || null)}/>
           </IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent color="light" className="ion-padding">
-        <IonCard>
-          <IonCardContent>
-            {map != null ? <SenseMap map={map} onUpdate={onUpdate}/> : null }
-          </IonCardContent>
-        </IonCard>
+      <IonContent color="light" className="sense-map-view ion-padding">
+        <IonGrid>
+          <IonRow>
+            <IonCol size="12" size-md="6">
+              <IonCard className="map-panel">
+                <IonCardContent>
+                  {senseMap != null
+                    ? <SenseMapPane map={senseMap}
+                                    onUpdate={onUpdate}/>
+                    : null }
+                </IonCardContent>
+              </IonCard>
+            </IonCol>
+            <IonCol size="12" size-md="6">
+              <IonCard className="map-panel">
+                <IonCardContent>
+                  {deviceMap != null
+                    ? <Simulator map={deviceMap}/>
+                    : null }
+                </IonCardContent>
+              </IonCard>
+            </IonCol>
+          </IonRow>
+        </IonGrid>
       </IonContent>
     </>
   );
