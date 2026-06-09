@@ -6,7 +6,7 @@
 import * as Base from './model/base';
 import * as Json from './json';
 import { logger } from './logging';
-import { UUID } from './util';
+import { UUID } from './uuid';
 
 
 /**
@@ -118,9 +118,9 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
 
   private static IDB_VERSION = 1;
 
-  constructor(entityType: Base.Type<E>) {
+  constructor(entityType: Base.Type<E>, dbName?: string) {
     this.entityType = entityType;
-    this.dbName = 'SensemapEditor' + entityType.name;
+    this.dbName = 'SensemapEditor' + (dbName || entityType.name);
     this.entityStoreName = entityType.name;
   }
 

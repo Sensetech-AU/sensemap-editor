@@ -23,11 +23,11 @@ import * as Storage from '../lib/storage';
 
 
 interface Props {
-  store: Storage.Store<Model.SenseMap>;
+  store: Storage.Store<Model.Map>;
 }
 
 export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
-  const [mapList, setMapListImp] = React.useState<Model.SenseMap[]>([]);
+  const [mapList, setMapListImp] = React.useState<Model.Map[]>([]);
   const history = useHistory();
 
   React.useEffect(() => {
@@ -43,30 +43,28 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
     };
   }, []);
 
-  function setMapList(maps: Model.SenseMap[]): void {
+  function setMapList(maps: Model.Map[]): void {
     setMapListImp(
       maps.toSorted((a, b) => (a.name || "").localeCompare(b.name || ""))
     );
   }
 
-  function showMap(map: Model.SenseMap) {
+  function showMap(map: Model.Map) {
     history.push(`/sense-map/map/${map.id}`);
   }
 
-  async function addMap(name: string) {
-    const map = new Model.SenseMap(name);
-
+  async function addMap(map: Model.Map) {
     await store.create(map);
     setMapList(await store.list());
     history.push(`/sense-map/map/${map.id}`);
   }
 
-  async function updateMap(map: Model.SenseMap) {
+  async function updateMap(map: Model.Map) {
     await store.update(map);
     setMapList(await store.list());
   }
 
-  async function deleteMaps(maps: Model.SenseMap[]) {
+  async function deleteMaps(maps: Model.Map[]) {
     for (const map of maps) {
       await store.remove(map.id);
     }
@@ -74,7 +72,7 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
   }
 
   return (
-    <IonPage>
+    <IonPage className="sense-map-page">
       <IonRouterOutlet>
         <Route exact path={'/sense-map'}>
            <MapList maps={mapList}

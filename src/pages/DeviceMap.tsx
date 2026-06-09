@@ -23,11 +23,12 @@ import * as Storage from '../lib/storage';
 
 
 interface Props {
-  store: Storage.Store<Model.DeviceMap>;
+  store: Storage.Store<Model.Map>;
 }
 
+
 export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
-  const [mapList, setMapListImp] = React.useState<Model.DeviceMap[]>([]);
+  const [mapList, setMapListImp] = React.useState<Model.Map[]>([]);
   const history = useHistory();
 
   React.useEffect(() => {
@@ -43,28 +44,30 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
     };
   }, []);
 
-  function setMapList(maps: Model.DeviceMap[]): void {
+  function setMapList(maps: Model.Map[]): void {
     setMapListImp(
       maps.toSorted((a, b) => (a.name || "").localeCompare(b.name || ""))
     );
   }
 
-  function showMap(map: Model.DeviceMap) {
+  function showMap(map: Model.Map) {
     history.push(`/device-map/map/${map.id}`);
   }
 
-  async function addMap(name: string, device: string) {
-    let dimensions: [number, number] = [0, 0];
-    switch (device) {
+  async function addMap(name: string, deviceType: string) {
+    let device: Model.DeviceDimensions | null = null;
+    switch (deviceType) {
       case 'device-full-size':
-        dimensions = [24, 38];
+        device = Model.DefaultDimensions;
         break;
       case 'device-mini':
-        dimensions = [5, 7];
+        device = Model.MiniDimensions;
         break;
     }
+    const dimensions: [number, number] = device != null
+      ? [device.pinColumns, device.pinRows] : [0, 0];
 
-    const map = new Model.DeviceMap(name, ...dimensions);
+    const map = new Model.Map(name, ...dimensions);
     map.updateLabel();
 
     await store.create(map);
@@ -72,12 +75,12 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
     history.push(`/device-map/map/${map.id}`);
   }
 
-  async function updateMap(map: Model.DeviceMap) {
+  async function updateMap(map: Model.Map) {
     await store.update(map);
     setMapList(await store.list());
   }
 
-  async function deleteMaps(maps: Model.DeviceMap[]) {
+  async function deleteMaps(maps: Model.Map[]) {
     for (const map of maps) {
       await store.remove(map.id);
     }
@@ -85,7 +88,7 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
   }
 
   return (
-    <IonPage>
+    <IonPage className="device-map-page">
       <IonRouterOutlet>
         <Route exact path={'/device-map'}>
            <MapList maps={mapList}

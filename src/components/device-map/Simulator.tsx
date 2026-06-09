@@ -5,29 +5,31 @@
 
 import React from 'react';
 
-import { DeviceMap } from '../../lib/model/devicemap';
+import * as Model from '../../lib/model/devicemap';
 
 import './Simulator.css';
 
-import { Pin, State } from './Pin';
+import { Pin, State, pinRadius, pinSpacing, borderStroke, borderPadding } from './Pin';
+
 
 type Props = {
-  map: DeviceMap;
-  onUpdate: (map: DeviceMap) => void;
+  map: Model.Map;
+  onUpdate?: (map: Model.Map) => void;
 }
+
 
 export const Simulator: React.FunctionComponent<Props> = (
   { map, onUpdate }: Props
 ) => {
+  const isReadonly = (onUpdate === undefined);
   const [paintState, setPaintState] = React.useState<State | null>(null);
 
-  const style = {
-    gridTemplateColumns: `repeat(${map.pinColumns}, 0fr)`
-
-  };
+  const containerClassNames = [ "simulator-container" ];
+  if (isReadonly) {
+    containerClassNames.push('read-only');
+  }
 
   function startPainting(x: number, y: number, state: State) {
-    console.log(map);
     switch (state) {
       case State.Down:
         map.setPin(x, y, false);
@@ -40,7 +42,9 @@ export const Simulator: React.FunctionComponent<Props> = (
         break;
     }
     setPaintState(state);
-    onUpdate(map);
+    if (onUpdate) {
+      onUpdate(map);
+    }
   }
 
   function paint(x: number, y: number) {
@@ -56,7 +60,9 @@ export const Simulator: React.FunctionComponent<Props> = (
           map.setPin(x, y, true);
           break;
       }
-      onUpdate(map);
+      if (onUpdate) {
+        onUpdate(map);
+      }
     }
   }
 
@@ -64,18 +70,31 @@ export const Simulator: React.FunctionComponent<Props> = (
     setPaintState(null);
   }
 
+  const width = (
+    (map.pinColumns * pinRadius * 2) +
+      ((map.pinColumns - 1) * pinSpacing) +
+      (borderStroke * 2) +
+      (borderPadding * 2)
+  );
+  const height = (
+    (map.pinRows * pinRadius * 2) +
+      ((map.pinRows - 1) * pinSpacing) +
+      (borderStroke * 2) +
+      (borderPadding * 2)
+  );
+  const viewBox = [0, 0, width, height].join(' ');
+
   let x = 0;
   let y = 0;
   const hasLabel = map.canLabel;
   const pinComponents = map.pins.map(pin => {
-    const isEditable = (y >= 4 || !hasLabel);
+    const isEditable = !isReadonly && (y >= 4 || !hasLabel);
     const pinComponent = <Pin key={`${x},${y}`}
-                              x={x}
-                              y={y}
+                              x={x} y={y}
                               isEditable={ isEditable }
                               state={pin ? State.Up : State.Down}
-                              onMouseDown={isEditable ? startPainting : () => {}}
-                              onMouseEnter={isEditable ? paint : () => {}}/>;
+                              onMouseDown={isEditable ? startPainting : undefined}
+                              onMouseEnter={isEditable ? paint : undefined}/>;
     x += 1;
     if (x == map.pinColumns) {
       x = 0;
@@ -85,13 +104,16 @@ export const Simulator: React.FunctionComponent<Props> = (
   });
 
   return (
-    <div className="simulator-container">
-      <div className="simulator-device"
-           style={style}
-           onMouseUp={finishPaining}
-           onMouseLeave={finishPaining}>
+    <div className={containerClassNames.join(' ')}>
+      <svg className="simulator-device"
+           viewBox={viewBox}
+           onMouseUp={!isReadonly ? finishPaining : undefined}
+           onMouseLeave={!isReadonly ? finishPaining : undefined}>
+        <rect x={borderStroke / 2} y={borderStroke / 2}
+              width={width - borderStroke} height={height - borderStroke}
+              rx={borderStroke * 2} ry={borderStroke * 2}/>
         { pinComponents }
-      </div>
+      </svg>
     </div>
   );
 };

@@ -8,6 +8,7 @@ import * as Braille from '../braille';
 import * as Json from '../json';
 import { logger } from '../logging';
 
+
 /**
  * A SenseMap hardware device pin configuration and per-pin state.
  *
@@ -34,7 +35,7 @@ import { logger } from '../logging';
  * where the entity name of the maps will be rendered if present and
  * the pin configuration is large enough to do so.
  */
-export class DeviceMap extends Base.Entity {
+export class Map extends Base.Entity {
 
   readonly pinColumns: number;
   readonly pinRows: number;
@@ -117,13 +118,39 @@ export class DeviceMap extends Base.Entity {
 }
 
 
-class DeviceMapAdaptor extends Base.EntityStorageAdaptor<DeviceMap> {
+export class DeviceDimensions {
 
-  constructor() {
-    super('Model.DeviceMap.DeviceMap', DeviceMap);
+  readonly pinColumns: number;
+  readonly pinRows: number;
+
+  constructor(
+    pinColumns: number,
+    pinRows: number) {
+    this.pinColumns = pinColumns;
+    this.pinRows = pinRows;
   }
 
-  override marshalProperties(instance: DeviceMap): Json.Object {
+  matches(map: Map) {
+    return (
+      this.pinColumns == map.pinColumns &&
+        this.pinRows == map.pinRows
+    );
+  }
+
+}
+
+export const DefaultDimensions = new DeviceDimensions(24, 38);
+export const MiniDimensions = new DeviceDimensions(5, 7);
+
+
+
+class MapAdaptor extends Base.EntityStorageAdaptor<Map> {
+
+  constructor() {
+    super('Model.DeviceMap.Map', Map);
+  }
+
+  override marshalProperties(instance: Map): Json.Object {
     return {
       ...super.marshalProperties(instance),
       pinColumns: instance.pinColumns,
@@ -143,4 +170,4 @@ class DeviceMapAdaptor extends Base.EntityStorageAdaptor<DeviceMap> {
 
 }
 
-Base.StorageAdaptor.registerAdaptor(DeviceMap, new DeviceMapAdaptor());
+Base.StorageAdaptor.registerAdaptor(Map, new MapAdaptor());

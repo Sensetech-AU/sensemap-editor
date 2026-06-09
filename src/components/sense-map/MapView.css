@@ -1,0 +1,21 @@
+/*
+ * Copyright © 2026 Sensetech Pty Ltd.
+ * All rights reserved.
+ */
+
+.sense-map-page .sense-map-view  {
+
+  .map-panel {
+    height: 100%;
+
+    .simulator-container {
+      display:flex;
+      max-height: min(calc(100vh - 150px), 1000px);
+
+      svg {
+        flex: 0 1 auto
+      }
+    }
+  }
+
+}

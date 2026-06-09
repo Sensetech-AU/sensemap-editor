@@ -19,13 +19,13 @@ import {
 } from '@ionic/react';
 import { addOutline, checkmarkDoneOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
 
-import { SenseMap } from '../../lib/model/sensemap';
+import * as Model from '../../lib/model/sensemap';
 
 type Props = {
-  maps: SenseMap[];
-  onOpen: (map: SenseMap) => void;
+  maps: Model.Map[];
+  onOpen: (map: Model.Map) => void;
   onNew: () => void;
-  onDelete: (selected: SenseMap[]) => void;
+  onDelete: (selected: Model.Map[]) => void;
 }
 
 export const MapList: React.FunctionComponent<Props> = (
@@ -36,9 +36,9 @@ export const MapList: React.FunctionComponent<Props> = (
   }: Props
 ) => {
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
-  const [selectedMaps, setSelectedMaps] = React.useState<SenseMap[]>([]);
+  const [selectedMaps, setSelectedMaps] = React.useState<Model.Map[]>([]);
 
-  function toggleSelection(map: SenseMap) {
+  function toggleSelection(map: Model.Map) {
     if (isSelectionMode) {
       const updatedSelection = selectedMaps.includes(map)
         ? selectedMaps.filter(m => m != map)

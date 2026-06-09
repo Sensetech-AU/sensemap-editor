@@ -5,7 +5,7 @@
 
 import { Temporal } from 'temporal-polyfill-lite';
 
-import { UUID, newUuid } from '../util';
+import { UUID, newUuid } from '../uuid';
 import * as Json from '../json';
 
 
@@ -35,12 +35,12 @@ export abstract class Entity {
 
   /** Instant the entity was constructed. */
   readonly createdAt: Temporal.Instant
-  private _updatedAt: Temporal.Instant
 
   /** Instant the entity was last constructed or persisted in a `Store`. */
   get updatedAt(): Temporal.Instant {
     return this._updatedAt;
   }
+  private _updatedAt: Temporal.Instant
 
   /**
    * Constructs a new entity class with an optional name.

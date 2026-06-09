@@ -1,0 +1,59 @@
+/*
+ * Copyright © 2026 Sensetech Pty Ltd.
+ * All rights reserved.
+ */
+
+svg.sensemap {
+
+  .handle {
+    stroke: none;
+    fill: grey;
+
+    &:hover {
+      fill: red;
+    }
+  }
+
+  .segment {
+    stroke-linecap: round;
+    stroke-width: 4px;
+
+    &:hover {
+      stroke: red !important;
+    }
+
+    &.wall {
+      stroke: black;
+    }
+
+    &.window {
+      stroke: blue;
+    }
+
+    &.passage {
+
+      &.external {
+        stroke: green;
+      }
+
+      &.internal {
+        stroke: green;
+        stroke-dasharray: 10;
+        stroke-width: 2px;
+      }
+    }
+  }
+
+  .region {
+
+    &.room {
+      fill: #EEEEEE;
+      transition: fill 0.25s ease;
+    }
+
+    &.room:hover {
+      fill: #E5E5E5;
+    }
+  }
+
+}

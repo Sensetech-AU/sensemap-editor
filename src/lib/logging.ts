@@ -3,10 +3,20 @@
  * All rights reserved.
  */
 
-import pino from 'pino';
+import pino from 'pino'
+
+function logClosure(this: pino.Logger,
+                    args: Parameters<pino.LogFn>,
+                    method: pino.LogFn) {
+  if (args && typeof args[0] == 'function') {
+    args[0] = args[0]()
+  }
+  method.apply(this, args);
+}
 
 let config: pino.LoggerOptions | pino.DestinationStream = {
   level: import.meta.env.PINO_LOG_LEVEL ?? 'info',
+  hooks: { logMethod: logClosure }
 };
 let stream: pino.DestinationStream | undefined = undefined;
 
