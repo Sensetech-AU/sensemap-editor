@@ -21,7 +21,7 @@ import { arrowBackOutline } from 'ionicons/icons';
 
 import * as Model from '../../lib/model/sensemap';
 import * as Storage from '../../lib/storage';
-import { UUID } from '../../lib/util';
+import { UUID } from '../../lib/uuid';
 
 import { SenseMap } from './SenseMap';
 

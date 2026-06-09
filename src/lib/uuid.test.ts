@@ -5,8 +5,8 @@
 
 import * as uuid from "uuid";
 
-import * as util from './util';
+import * as lib from './uuid';
 
 test('UUID construction', () => {
-  expect(uuid.validate(util.newUuid())).toBe(true);
+  expect(uuid.validate(lib.newUuid())).toBe(true);
 });

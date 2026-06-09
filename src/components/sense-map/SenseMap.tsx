@@ -6,7 +6,7 @@
 import React from 'react';
 
 import * as Model from '../../lib/model/sensemap';
-import { UUID } from '../../lib/util';
+import { UUID } from '../../lib/uuid';
 
 import './SenseMap.css';
 

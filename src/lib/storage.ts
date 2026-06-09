@@ -6,7 +6,7 @@
 import * as Base from './model/base';
 import * as Json from './json';
 import { logger } from './logging';
-import { UUID } from './util';
+import { UUID } from './uuid';
 
 
 /**

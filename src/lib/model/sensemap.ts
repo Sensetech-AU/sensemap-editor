@@ -7,7 +7,7 @@ import * as Base from './base';
 import * as Coordinate from './coordinate';
 import * as Json from '../json';
 import { logger } from '../logging';
-import { UUID } from '../util';
+import { UUID } from '../uuid';
 
 
 /**

@@ -24,7 +24,7 @@ import { arrowBackOutline } from 'ionicons/icons';
 import { Simulator } from './Simulator';
 import * as Model from '../../lib/model/devicemap';
 import * as Storage from '../../lib/storage';
-import { UUID } from '../../lib/util';
+import { UUID } from '../../lib/uuid';
 
 
 interface Props {

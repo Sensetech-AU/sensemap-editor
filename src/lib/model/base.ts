@@ -5,7 +5,7 @@
 
 import { Temporal } from 'temporal-polyfill-lite';
 
-import { UUID, newUuid } from '../util';
+import { UUID, newUuid } from '../uuid';
 import * as Json from '../json';
 
 
