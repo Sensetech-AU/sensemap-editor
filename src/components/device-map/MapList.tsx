@@ -71,9 +71,9 @@ export const MapList: React.FunctionComponent<Props> = (
     : maps.map(
     map => {
       let device = 'Custom';
-      if (map.pinColumns == 24 && map.pinRows == 38) {
+      if (Model.DefaultDimensions.matches(map)) {
         device = 'Full size';
-      } else if (map.pinColumns == 5 && map.pinRows == 7) {
+      } else if (Model.MiniDimensions.matches(map)) {
         device = 'Mini';
       }
       let isSelected = selectedMaps.includes(map);

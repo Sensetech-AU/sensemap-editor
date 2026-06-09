@@ -8,6 +8,7 @@ import * as Braille from '../braille';
 import * as Json from '../json';
 import { logger } from '../logging';
 
+
 /**
  * A SenseMap hardware device pin configuration and per-pin state.
  *
@@ -115,6 +116,32 @@ export class Map extends Base.Entity {
   }
 
 }
+
+
+export class DeviceDimensions {
+
+  readonly pinColumns: number;
+  readonly pinRows: number;
+
+  constructor(
+    pinColumns: number,
+    pinRows: number) {
+    this.pinColumns = pinColumns;
+    this.pinRows = pinRows;
+  }
+
+  matches(map: Map) {
+    return (
+      this.pinColumns == map.pinColumns &&
+        this.pinRows == map.pinRows
+    );
+  }
+
+}
+
+export const DefaultDimensions = new DeviceDimensions(24, 38);
+export const MiniDimensions = new DeviceDimensions(5, 7);
+
 
 
 class MapAdaptor extends Base.EntityStorageAdaptor<Map> {

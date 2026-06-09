@@ -53,16 +53,18 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
     history.push(`/device-map/map/${map.id}`);
   }
 
-  async function addMap(name: string, device: string) {
-    let dimensions: [number, number] = [0, 0];
-    switch (device) {
+  async function addMap(name: string, deviceType: string) {
+    let device: Model.DeviceDimensions | null = null;
+    switch (deviceType) {
       case 'device-full-size':
-        dimensions = [24, 38];
+        device = Model.DefaultDimensions;
         break;
       case 'device-mini':
-        dimensions = [5, 7];
+        device = Model.MiniDimensions;
         break;
     }
+    const dimensions: [number, number] = device != null
+      ? [device.pinColumns, device.pinRows] : [0, 0];
 
     const map = new Model.Map(name, ...dimensions);
     map.updateLabel();
