@@ -49,7 +49,8 @@ export const App: React.FunctionComponent = () => {
 
   React.useEffect(() => {
     const store = new Storage.IndexDbStore<SenseMap.Map>(
-      SenseMap.Map
+      SenseMap.Map,
+      'SenseMap'
     );
     let ignore = false;
 
@@ -68,7 +69,10 @@ export const App: React.FunctionComponent = () => {
   }, []);
 
   React.useEffect(() => {
-    const store = new Storage.IndexDbStore<DeviceMap.Map>(DeviceMap.Map);
+    const store = new Storage.IndexDbStore<DeviceMap.Map>(
+      DeviceMap.Map,
+      'DeviceMap'
+    );
     let ignore = false;
 
     async function init() {
