@@ -28,12 +28,11 @@ const Home: React.FunctionComponent<Props> = ({ senseMapStore, deviceMapStore })
     async function init(store: Storage.Store<SenseMap.Map>) {
       if (!ignore) {
         const maps = await store.list();
-        setSenseMapList(maps);
-        //setSenseMapList(
-        //  maps.toSorted((a, b) => Temporal.Instant.compare(
-        //    a.updatedAt, b.updatedAt
-        //  ))
-        //);
+        setSenseMapList(
+          maps.toSorted((a, b) => Temporal.Instant.compare(
+            b.updatedAt, a.updatedAt
+          ))
+        );
       }
     }
     if (senseMapStore != null) {
@@ -49,12 +48,11 @@ const Home: React.FunctionComponent<Props> = ({ senseMapStore, deviceMapStore })
     async function init(store: Storage.Store<DeviceMap.Map>) {
       if (!ignore) {
         const maps = await store.list();
-        setDeviceMapList(maps);
-        //setDeviceMapList(
-        //  maps.toSorted((a, b) => Temporal.Instant.compare(
-        //    a.updatedAt, b.updatedAt
-        //  ))
-        //);
+        setDeviceMapList(
+          maps.toSorted((a, b) => Temporal.Instant.compare(
+            b.updatedAt, a.updatedAt
+          ))
+        );
       }
     }
     if (deviceMapStore != null) {
