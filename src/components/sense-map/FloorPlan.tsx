@@ -8,7 +8,7 @@ import React from 'react';
 import * as Model from '../../lib/model/sensemap';
 import { UUID } from '../../lib/uuid';
 
-import './SenseMap.css';
+import './FloorPlan.css';
 
 
 interface Props {
@@ -20,7 +20,7 @@ interface Params {
   id: UUID;
 }
 
-export const SenseMap: React.FunctionComponent<Props> = (
+export const FloorPlan: React.FunctionComponent<Props> = (
   { map, onUpdate }: Props
 ) => {
   const level = map.levels[0];

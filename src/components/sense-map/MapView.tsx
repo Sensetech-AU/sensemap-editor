@@ -27,7 +27,7 @@ import * as SenseMap from '../../lib/model/sensemap';
 import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/uuid';
 
-import { SenseMap as SenseMapPane } from './SenseMap';
+import { FloorPlan } from './FloorPlan';
 import { Simulator } from '../device-map/Simulator';
 
 import './MapView.css'
@@ -124,8 +124,8 @@ export const MapView: React.FunctionComponent<Props> = (
               <IonCard className="map-panel">
                 <IonCardContent>
                   {senseMap != null
-                    ? <SenseMapPane map={senseMap}
-                                    onUpdate={onUpdate}/>
+                    ? <FloorPlan map={senseMap}
+                                 onUpdate={onUpdate}/>
                     : null }
                 </IonCardContent>
               </IonCard>
