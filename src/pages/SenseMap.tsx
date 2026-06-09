@@ -72,7 +72,7 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
   }
 
   return (
-    <IonPage>
+    <IonPage className="sense-map-page">
       <IonRouterOutlet>
         <Route exact path={'/sense-map'}>
            <MapList maps={mapList}

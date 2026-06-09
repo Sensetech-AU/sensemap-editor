@@ -1,49 +1,59 @@
+/*
+ * Copyright © 2026 Sensetech Pty Ltd.
+ * All rights reserved.
+ */
 
-svg {
-  width: 100%;
-}
+svg.sensemap {
 
-.handle {
-  stroke: none;
-  fill: grey;
-}
+  .handle {
+    stroke: none;
+    fill: grey;
 
-.handle:hover {
-  fill: red;
-}
+    &:hover {
+      fill: red;
+    }
+  }
 
-.segment {
-  stroke-linecap: round;
-  stroke-width: 4px;
-}
+  .segment {
+    stroke-linecap: round;
+    stroke-width: 4px;
 
-.segment:hover {
-  stroke: red !important;
-}
+    &:hover {
+      stroke: red !important;
+    }
 
-.segment.wall {
-  stroke: black;
-}
+    &.wall {
+      stroke: black;
+    }
 
-.segment.window {
-  stroke: blue;
-}
+    &.window {
+      stroke: blue;
+    }
 
-.segment.passage.external {
-  stroke: green;
-}
+    &.passage {
 
-.segment.passage.internal {
-  stroke: green;
-  stroke-dasharray: 10;
-  stroke-width: 2px;
-}
+      &.external {
+        stroke: green;
+      }
 
-.region.room {
-  fill: #EEEEEE;
-  transition: fill 0.25s ease;
-}
+      &.internal {
+        stroke: green;
+        stroke-dasharray: 10;
+        stroke-width: 2px;
+      }
+    }
+  }
 
-.region.room:hover {
-  fill: #E5E5E5;
+  .region {
+
+    &.room {
+      fill: #EEEEEE;
+      transition: fill 0.25s ease;
+    }
+
+    &.room:hover {
+      fill: #E5E5E5;
+    }
+  }
+
 }

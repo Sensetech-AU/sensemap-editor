@@ -94,7 +94,7 @@ export const SenseMap: React.FunctionComponent<Props> = (
     }
   );
   return (
-    <svg viewBox={levelViewBox} role="img">
+    <svg viewBox={levelViewBox} className="sensemap" role="img">
       { rooms }
       { segments }
       { handles }
