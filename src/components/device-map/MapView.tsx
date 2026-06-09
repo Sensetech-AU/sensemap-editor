@@ -26,6 +26,7 @@ import * as Model from '../../lib/model/devicemap';
 import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/uuid';
 
+import './MapView.css'
 
 interface Props {
   store: Storage.Store<Model.Map>;

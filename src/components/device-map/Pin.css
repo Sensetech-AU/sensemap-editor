@@ -1,34 +1,37 @@
-div.simulator-pin {
-  display: block;
-  aspect-ratio: 1;
-  width: 12px;
-  line-height: 0;
-  margin: 2px;
-  border: 0;
-  padding: 0;
-  clip-path: circle(50%);
-}
+/*
+ * Copyright © 2026 Sensetech Pty Ltd.
+ * All rights reserved.
+ */
 
-div.simulator-pin:not(.read-only):hover {
-  cursor: pointer !important;
-}
+.simulator-device {
 
-div.simulator-pin.down {
-  background: #E0E0E0;
-}
-div.simulator-pin.down:not(.read-only):hover {
-  background: #C0C0C0;
-}
-div.simulator-pin.down.read-only {
-  background: #EEEEEE;
-}
+  .simulator-pin {
+    &:not(.read-only):hover {
+      cursor: pointer !important;
+    }
 
-div.simulator-pin.intr {
-  background: #FFCE32;
-}
-div.simulator-pin.up {
-  background: black;
-}
-div.simulator-pin.up:not(.read-only):hover {
-  background: #606060;
+    &.down {
+      fill: #E0E0E0;
+
+      &:not(.read-only):hover {
+        fill: #C0C0C0;
+      }
+
+      &.read-only {
+        fill: #EEEEEE;
+      }
+    }
+
+    &.intr {
+      fill: #FFCE32;
+    }
+
+    &.up {
+      fill: black;
+
+      &:not(.read-only):hover {
+        fill: #606060;
+      }
+    }
+  }
 }

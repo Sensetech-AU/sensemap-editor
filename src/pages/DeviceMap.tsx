@@ -26,6 +26,7 @@ interface Props {
   store: Storage.Store<Model.Map>;
 }
 
+
 export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
   const [mapList, setMapListImp] = React.useState<Model.Map[]>([]);
   const history = useHistory();
@@ -87,7 +88,7 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
   }
 
   return (
-    <IonPage>
+    <IonPage className="device-map-page">
       <IonRouterOutlet>
         <Route exact path={'/device-map'}>
            <MapList maps={mapList}
