@@ -483,6 +483,61 @@ export class Level extends Region {
     }
   }
 
+  /**
+   * Determines the minimum distance between two rooms, in number of rooms.
+   *
+   * @returns minimum number of rooms that must be traversed to move
+   * between the two given rooms
+   * @param from - starting room
+   * @param to - destination room
+   */
+  minimumDistanceBetween(from: Region, to: Region): number {
+    logger.debug(() => `${this} finding distance from ${from} to ${to}`);
+    let distance: number | undefined = 0;
+
+    if (from !== to) {
+      const allDistances: globalThis.Map<Region, number> = new globalThis.Map();
+
+      const descend = (a: Region, depth: number): boolean => {
+        allDistances.set(a, depth);
+
+        const passages = [...a.segments].filter(s => s instanceof Passage);
+
+        // breadth first search since we're looking for the minimum
+        const found = passages.find(
+          segment => segment.a == a.id ? segment.b == to.id : segment.a == to.id
+        );
+        if (found !== undefined) {
+          allDistances.set(to, depth + 1);
+          return true;
+        }
+
+        // not found directly adjacent, so descend
+        for (const segment of passages) {
+          const adjacentId = segment.a == a.id ? segment.b : segment.a;
+          if (adjacentId != null) {
+            const adjacentRoom = this.getRoom(adjacentId);
+            if (adjacentRoom !== undefined &&
+              !allDistances.has(adjacentRoom) &&
+              descend(adjacentRoom, depth + 1)) {
+              return true;
+            }
+          }
+        }
+
+        return false;
+      };
+
+      descend(from, 0);
+      distance = allDistances.get(to);
+    }
+
+    if (distance === undefined) {
+      throw new Error(`${this} found no path from ${from} to ${to}`);
+    }
+    return distance;
+  }
+
   _translate(x: number, y: number) {
     logger.debug(() => `${this}: Translating by (${x},${y})`);
     for (const segment of this._segments) {
