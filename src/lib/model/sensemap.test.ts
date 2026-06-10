@@ -51,6 +51,26 @@ describe('Level', () => {
     expect(level.minimumDistanceBetween(laundry, kitchen)).toBe(1);
     expect(level.minimumDistanceBetween(laundry, living)).toBe(2);
   });
+
+  test('updatePrimaryEntrance', async () => {
+    const map = Demo.buildStockSensemaps()[0];
+    const level = map.levels[0];
+
+    const living = getRoomByName(level, 'Living');
+    const kitchen = getRoomByName(level, 'Kitchen');
+    const laundry = getRoomByName(level, 'Laundry');
+
+    const front = getExternalPassage(living);
+    const back = getExternalPassage(laundry);
+
+    expect(level.rooms).toEqual([living, kitchen, laundry]);
+
+    level.updatePrimaryEntrance(back);
+    expect(level.rooms).toEqual([laundry, kitchen, living]);
+
+    level.updatePrimaryEntrance(front);
+    expect(level.rooms).toEqual([living, kitchen, laundry]);
+  });
 });
 
 
@@ -60,4 +80,18 @@ function getRoomByName(level: SenseMap.Level, name: string): SenseMap.Room {
     throw new Error('Unable to find living room')
   }
   return room;
+}
+
+function getExternalPassage(room: SenseMap.Room): SenseMap.Segment {
+  const segments = [...room.segments].filter(
+    s => (
+      s.connection == SenseMap.Segment.ConnectionType.EXTERNAL &&
+        s.b == null &&
+        s instanceof SenseMap.Passage
+    )
+  );
+  if (segments.length != 1) {
+    throw new Error('Unable to find single external passage')
+  }
+  return segments[0];
 }

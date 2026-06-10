@@ -434,6 +434,22 @@ export class Level extends Region {
   }
 
   /**
+   * Public, main or usual passage used to enter this level.
+   *
+   * For ground floor levels, this would be the main entrance to the
+   * building. For uppper or lower levels, this would be the entrance
+   * that connects to the main threshold that provides access to the
+   * floor.
+   */
+  public get primaryEntrance(): Passage {
+    if (this._primaryEntrance == null) {
+      throw new Error(`${this} has no primary entrance`);
+    }
+    return this._primaryEntrance;
+  }
+  private _primaryEntrance: Passage | null = null;
+
+  /**
    * The bounds of the region, as defined by its segments.
    */
   public get bounds(): Coordinate.Cartesian2DRectangle {
@@ -536,6 +552,47 @@ export class Level extends Region {
       throw new Error(`${this} found no path from ${from} to ${to}`);
     }
     return distance;
+  }
+
+  /**
+   * Set the primary entrance for this level, re-ordering rooms accordingly.
+   *
+   * @param entrance - new primary entrance, must be an external
+   * entrance and have exactly one region connected to it that is a
+   * room on this level.
+   */
+  public updatePrimaryEntrance(entrance: Passage): void {
+    logger.debug(() => `${this}: Setting primary entrance to ${entrance}`);
+    if (entrance.connection != Segment.ConnectionType.EXTERNAL) {
+      throw new Error(`Entrance ${entrance} is not external`);
+    }
+
+    const roomA = this.getRoom(entrance.a);
+    const roomB = entrance.b != null ? this.getRoom(entrance.b) : undefined;
+    if (roomA !== undefined && roomB !== undefined) {
+      throw new Error(`${entrance} is connected to two rooms in ${this}`);
+    }
+
+    const primaryRoom = roomA || roomB || null;
+    if (primaryRoom == null) {
+      throw new Error(`${entrance} is not connected to any rooms in ${this}`);
+    }
+
+    const roomDistances: [Room, number][] = this._rooms.map(
+      room => [room, this.minimumDistanceBetween(primaryRoom, room)]
+    );
+    const updatedRooms = roomDistances.toSorted(
+      ([_rA, dA], [_rB, dB]) => dA - dB
+    ).map(
+      ([room, _]) => room
+    );
+
+    if (updatedRooms[0] != primaryRoom) {
+      throw new Error(`${primaryRoom} is not closest to entrance ${entrance}`);
+    }
+
+    this._primaryEntrance = entrance;
+    this._rooms = updatedRooms;
   }
 
   _translate(x: number, y: number) {

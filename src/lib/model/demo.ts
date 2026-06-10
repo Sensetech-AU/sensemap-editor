@@ -306,17 +306,31 @@ export function buildStockSensemaps(): SenseMap.Map[] {
 
 
   const ground = new SenseMap.Level('Ground',);
+  const groundEntrance = living.segments.find(
+    s => s.connection == SenseMap.Segment.ConnectionType.EXTERNAL && s.b == null
+  )
+  if (groundEntrance === undefined) {
+    throw new Error('Could not find ground entrance')
+  }
   ground.appendRoom(living.region);
   ground.appendRoom(kitchen.region);
   ground.appendRoom(laundry.region);
+  ground.updatePrimaryEntrance(groundEntrance);
 
   logger.debug(() => `${ground} bounds: ${ground.bounds}`);
 
   const upper = new SenseMap.Level('Upper');
+  const upperEntrance = living.segments.find(
+    s => s.connection == SenseMap.Segment.ConnectionType.EXTERNAL
+  )
+  if (upperEntrance === undefined) {
+    throw new Error('Could not find upper entrance')
+  }
   upper.appendRoom(landing.region);
   upper.appendRoom(bed.region);
   upper.appendRoom(study.region);
   upper.appendRoom(bathroom.region);
+  ground.updatePrimaryEntrance(upperEntrance);
 
   logger.debug(() => `${upper} bounds: ${upper.bounds}`);
 
