@@ -446,7 +446,33 @@ export class Level extends Region {
     super(name, new Set());
   }
 
-  public appendRoom(room: Room) {
+  /**
+   * Determines if this level as a room with the given identifier.
+   *
+   * @return `true` if found, else `false`
+   * @param id - unique identifier of the desired room
+   */
+  public hasRoom(id: UUID): boolean {
+    return (this.getRoom(id) !== undefined);
+  }
+
+  /**
+   * Finds room with the given identifier in this level.
+   *
+   * @return `true` if found, else `false`
+   * @param id - unique identifier of the desired room
+   */
+  public getRoom(id: UUID): Room | undefined {
+    return this._rooms.find(r => r.id == id);
+  }
+
+  /**
+   * Adds a room to this level.
+   *
+   * @param room - a room to add, that does not already exist on the level
+   */
+  public appendRoom(room: Room): void {
+    logger.debug(() => `${this}: Appending room ${room}`);
     if (this._rooms.includes(room)) {
       throw new Error(`${this} already contains ${room}`);
     }
@@ -456,20 +482,8 @@ export class Level extends Region {
     }
   }
 
-  public hasRoom(id: UUID): boolean {
-    return (this._rooms.find(r => r.id == id) !== undefined);
-  }
-
-  public getRoom(id: UUID): Room {
-    const room = this._rooms.find(r => r.id == id);
-    if (room === undefined) {
-      throw new Error(`No such room: ${id}`);
-    }
-    return room;
-  }
-
- _translate(x: number, y: number) {
-    logger.debug(`Translating ${this} by (${x},${y})`);
+  _translate(x: number, y: number) {
+    logger.debug(() => `${this}: Translating by (${x},${y})`);
     for (const segment of this._segments) {
       segment.translate(x, y);
     }
