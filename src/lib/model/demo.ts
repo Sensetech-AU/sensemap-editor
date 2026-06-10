@@ -305,19 +305,15 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .close()
 
 
-  const ground = new SenseMap.Level(
-    'Ground',
-    living.region
-  );
+  const ground = new SenseMap.Level('Ground',);
+  ground.appendRoom(living.region);
   ground.appendRoom(kitchen.region);
   ground.appendRoom(laundry.region);
 
   logger.debug(() => `${ground} bounds: ${ground.bounds}`);
 
-  const upper = new SenseMap.Level(
-    'Upper',
-    landing.region
-  );
+  const upper = new SenseMap.Level('Upper');
+  upper.appendRoom(landing.region);
   upper.appendRoom(bed.region);
   upper.appendRoom(study.region);
   upper.appendRoom(bathroom.region);

@@ -421,12 +421,15 @@ export class Level extends Region {
   public get rooms(): Room[] {
     return [...this._rooms];
   }
-  private _rooms: Room[];
+  private _rooms: Room[] = [];
 
   /**
-   * Returns the first element of {@link Level.rooms}.
+   * First element of {@link Level.rooms}.
    */
-  public get primaryLevel(): Room {
+  public get primaryRoom(): Room {
+    if (this._rooms.length == 0) {
+      throw new Error(`${this} has no rooms`);
+    }
     return this._rooms[0];
   }
 
@@ -439,9 +442,8 @@ export class Level extends Region {
     );
   }
 
-  public constructor(name: string | null, primaryRoom: Room) {
-    super(name, new Set(primaryRoom.segments));
-    this._rooms = [primaryRoom];
+  public constructor(name: string | null) {
+    super(name, new Set());
   }
 
   public appendRoom(room: Room) {

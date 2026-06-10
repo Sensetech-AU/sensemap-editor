@@ -9,14 +9,12 @@ import * as Demo from './demo';
 import * as SenseMap from './sensemap';
 import * as Storage from '../storage';
 
+
 describe('Map', () => {
   test('constructor', () => {
     const map = new SenseMap.Map(
       'test sense-map',
-      new SenseMap.Level(
-        'test level',
-        new SenseMap.Room('test room')
-      )
+      new SenseMap.Level('test level')
     );
     expect(map.name).toBe('test sense-map');
   });
