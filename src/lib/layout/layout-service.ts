@@ -3,7 +3,7 @@
  * All rights reserved.
  */
 
-import * as SenseMap from '../model/sensemap';
+import * as SenseMap from '../model/sense-map';
 
 /**
  * Base interface for classes that transform SenseMaps into other map representations.
