@@ -150,7 +150,28 @@ export class Cartesian2DLine {
     );
   }
 
+  /**
+   * Determines if a point lies on this line.
+   */
+  contains(point: Cartesian2DPoint): boolean {
+    return (
+      this.a.equals(point) ||
+        this.b.equals(point) ||
+        geometric.pointOnLine(point.toArray(), this.toArray())
     );
+  }
+
+  /**
+   * Determines the point at the other end of the line.
+   */
+  oppositeOf(point: Cartesian2DPoint): Cartesian2DPoint {
+    if (this.a.equals(point)) {
+      return this.b;
+    }
+    if (this.b.equals(point)) {
+      return this.a;
+    }
+    throw new Error(`{this} does not have endpoint ${point}`);
   }
 
   /*

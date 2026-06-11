@@ -645,27 +645,39 @@ export class Room extends Region {
    * Returns a closed set of points contained by this segments in region.
    */
   points(): Coordinate.Cartesian2DPoint[] {
-    // XXX this works, but is all extremely inefficient
-    const segments = [...this._segments];
-    const points: Coordinate.Cartesian2DPoint[] = [];
-    const current = segments.pop();
-    if (current !== undefined) {
-      points.push(current.line.a, current.line.b);
+    logger.info(() => `${this}: building closed points from segment lines`);
+
+    // XXX this whole thing works, but is O(n^2) inefficient
+
+    const lines = new Set(this._segments.entries().map(([s, ]) => s.line));
+    const initialLine = lines[Symbol.iterator]().next().value;
+    if (initialLine === undefined) {
+      throw new Error(`${this} has no segments`);
     }
+    lines.delete(initialLine);
+
+    const points: Coordinate.Cartesian2DPoint[] = [
+      initialLine.a, initialLine.b
+    ];
+
     let lastPoint = points[points.length - 1];
-    while (current !== undefined && segments.length > 0) {
-      const nextSegment = segments.find(
-        s => s.line.a.equals(lastPoint) || s.line.b.equals(lastPoint)
+    while (lines.size > 0) {
+      const nextLine = lines[Symbol.iterator]().find(
+        (l) => l.contains(lastPoint)
       );
-      if (nextSegment === undefined) {
-        throw new Error(`Cannot find segment for ${lastPoint} in ${this._segments}`);
+      if (nextLine === undefined) {
+        throw new Error(
+          `Cannot find segment for ${lastPoint} in ${[...this._segments]}`
+        );
       }
 
-      lastPoint = nextSegment.line.a.equals(lastPoint)
-        ? nextSegment.line.b
-        : nextSegment.line.a;
+      lastPoint = nextLine.oppositeOf(lastPoint);
       points.push(lastPoint);
-      segments.splice(segments.indexOf(nextSegment), 1);
+      lines.delete(nextLine);
+    }
+
+    if (!points[0].equals(points[points.length -1])) {
+      throw new Error(`${this} points did not close: ${points}`);
     }
     return points;
   }

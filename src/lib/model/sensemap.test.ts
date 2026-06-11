@@ -74,6 +74,29 @@ describe('Level', () => {
 });
 
 
+describe('Room', () => {
+  test('points', async () => {
+    const map = Demo.buildStockSensemaps()[0];
+    const living = map.levels[0].primaryRoom;;
+    expect(
+      living.points()
+    ).toEqual([
+      new Coordinate.Cartesian2DPoint (1443, -2457),
+      new Coordinate.Cartesian2DPoint (1443, -3198),
+      new Coordinate.Cartesian2DPoint (1768, -3198),
+      new Coordinate.Cartesian2DPoint (1768, -3264),
+      new Coordinate.Cartesian2DPoint (1942, -3264),
+      new Coordinate.Cartesian2DPoint (2233, -3264),
+      new Coordinate.Cartesian2DPoint (2233, -2615),
+      new Coordinate.Cartesian2DPoint (2067, -2615),
+      new Coordinate.Cartesian2DPoint (2067, -2457),
+      new Coordinate.Cartesian2DPoint (1914, -2457),
+      new Coordinate.Cartesian2DPoint (1443, -2457)
+    ]);
+  });
+});
+
+
 function getRoomByName(level: SenseMap.Level, name: string): SenseMap.Room {
   const room = level.rooms.find(r => r.name == name);
   if (room === undefined) {

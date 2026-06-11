@@ -96,6 +96,18 @@ describe('Cartesian2DLine', () => {
     expect(bounds.height).toEqual(600);
   });
 
+  test('contains', () => {
+    const line = new model.Cartesian2DLine(
+      new model.Cartesian2DPoint( -1, -1 ),
+      new model.Cartesian2DPoint( 1, 1 )
+    );
+    expect(line.contains(new model.Cartesian2DPoint(-1, -1))).toBe(true);
+    expect(line.contains(new model.Cartesian2DPoint(1, 1))).toBe(true);
+    expect(line.contains(new model.Cartesian2DPoint(0, 0))).toBe(true);
+    expect(line.contains(new model.Cartesian2DPoint(1, 0))).toBe(false);
+    expect(line.contains(new model.Cartesian2DPoint(0, 1))).toBe(false);
+  });
+
   test('equals', () => {
     const a = new model.Cartesian2DLine(
       new model.Cartesian2DPoint( 10, 20 ),
