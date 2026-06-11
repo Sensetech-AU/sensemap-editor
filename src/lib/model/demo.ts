@@ -34,15 +34,19 @@ class RegionBuilder<T extends SenseMap.Region> {
     return this;
   }
 
-  wallTo(x: number, y: number, other?: RegionBuilder<any>): RegionBuilder<T> {
+  wallTo(x: number,
+         y: number,
+         other?: RegionBuilder<any> | null,
+         name?: string): RegionBuilder<T> {
     if (this.lastPoint == null) {
       throw new Error('Builder not started');
     };
     this.append(
       new SenseMap.Wall(
+        name || null,
         this.region,
         other?.region || null,
-        other !== undefined
+        other != null
           ? SenseMap.Segment.ConnectionType.INTERNAL
           : SenseMap.Segment.ConnectionType.EXTERNAL,
         new Coordinate.Cartesian2DLine(
@@ -58,25 +62,27 @@ class RegionBuilder<T extends SenseMap.Region> {
 
   passageTo(x: number,
             y: number,
-            other?: RegionBuilder<any>,
-            levels?: PassageLevel): RegionBuilder<T> {
+            other?: RegionBuilder<any> | null,
+            name?: string | null,
+            levels?: PassageLevel | null): RegionBuilder<T> {
     if (this.lastPoint == null) {
       throw new Error('Builder not started');
     };
 
-    if (levels === undefined) {
+    if (levels == null) {
       levels = PassageLevel.SAME;
     }
 
-    if (other === undefined && levels == PassageLevel.DIFFERENT) {
+    if (other == null && levels == PassageLevel.DIFFERENT) {
       throw new Error('Other region is null but passage level is different');
     }
 
     this.append(
       new SenseMap.Passage(
+        name || null,
         this.region,
         other?.region || null,
-        other !== undefined && levels != PassageLevel.DIFFERENT
+        other != null && levels != PassageLevel.DIFFERENT
           ? SenseMap.Segment.ConnectionType.INTERNAL
           : SenseMap.Segment.ConnectionType.EXTERNAL,
         new Coordinate.Cartesian2DLine(
@@ -90,15 +96,19 @@ class RegionBuilder<T extends SenseMap.Region> {
     return this;
   }
 
-  windowTo(x: number, y: number, other?: RegionBuilder<any>): RegionBuilder<T> {
+  windowTo(x: number,
+           y: number,
+           other?: RegionBuilder<any> | null,
+           name?: string | null): RegionBuilder<T> {
     if (this.lastPoint == null) {
       throw new Error('Builder not started');
     };
     this.append(
       new SenseMap.Window(
+        name || null,
         this.region,
         other?.region || null,
-        other !== undefined
+        other != null
           ? SenseMap.Segment.ConnectionType.INTERNAL
           : SenseMap.Segment.ConnectionType.EXTERNAL,
         new Coordinate.Cartesian2DLine(
@@ -210,8 +220,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .wallTo(3264, 2233)
     .wallTo(2615, 2233)
     .wallTo(2615, 2067)
-    .passageTo(2457, 2067, stairs, PassageLevel.DIFFERENT)
-    .passageTo(2457,1914)
+    .passageTo(2457, 2067, stairs, 'Stairs Up', PassageLevel.DIFFERENT)
+    .passageTo(2457,1914, null, 'Front Door')
     .windowTo(2457, 1443)
     .close();
 
@@ -235,7 +245,7 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .passageTo(3419,1942, kitchen)
     .wallTo(3574,1942, kitchen)
     .wallTo(3574,1969)
-    .passageTo(3574,2081)
+    .passageTo(3574,2081, null, 'Back Door')
     .windowTo(3574,2178)
     .wallTo(3574,2233)
     .wallTo(3264,2233)
@@ -251,7 +261,7 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .passageTo(3398, 761, bathroom)
     .wallTo(3398, 831, bathroom)
     .wallTo(3184, 831)
-    .passageTo(3184, 656, stairs, PassageLevel.DIFFERENT)
+    .passageTo(3184, 656, stairs, 'Stairs Down', PassageLevel.DIFFERENT)
     .wallTo(3184, 641, bed)
     .passageTo(3184, 511, bed)
     .wallTo(3184, 492, bed)
@@ -297,31 +307,37 @@ export function buildStockSensemaps(): SenseMap.Map[] {
 
   stairs
     .startAt(2600, 656)
-    .passageTo(2758, 656, living, PassageLevel.DIFFERENT)
+    .passageTo(2758, 656, living, living.region.name, PassageLevel.DIFFERENT)
     .wallTo(3184, 656)
-    .passageTo(3184, 831, landing, PassageLevel.DIFFERENT)
+    .passageTo(3184, 831, landing, landing.region.name, PassageLevel.DIFFERENT)
     .wallTo(2600, 831)
     .wallTo(2600,656)
     .close()
 
 
-  const ground = new SenseMap.Level(
-    'Ground',
-    living.region
-  );
+  const ground = new SenseMap.Level('Ground',);
+  ground.appendRoom(living.region);
   ground.appendRoom(kitchen.region);
   ground.appendRoom(laundry.region);
-
+  ground.appendThreshold(stairs.region);
+  const groundEntrance = living.segments.find(s => s.name == 'Front Door')
+  if (groundEntrance === undefined) {
+    throw new Error('Could not find ground entrance')
+  }
+  ground.updatePrimaryEntrance(groundEntrance);
   logger.debug(() => `${ground} bounds: ${ground.bounds}`);
 
-  const upper = new SenseMap.Level(
-    'Upper',
-    landing.region
-  );
+  const upper = new SenseMap.Level('Upper');
+  upper.appendRoom(landing.region);
   upper.appendRoom(bed.region);
   upper.appendRoom(study.region);
   upper.appendRoom(bathroom.region);
-
+  upper.appendThreshold(stairs.region);
+  const upperEntrance = landing.segments.find(s => s.name == 'Stairs Down')
+  if (upperEntrance === undefined) {
+    throw new Error('Could not find upper entrance')
+  }
+  upper.updatePrimaryEntrance(upperEntrance);
   logger.debug(() => `${upper} bounds: ${upper.bounds}`);
 
   const piperStreet = new SenseMap.Map(
@@ -329,6 +345,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     ground
   );
   piperStreet.appendLevelAbove(upper, stairs.region);
+
+  piperStreet.normalise();
 
   return [
     piperStreet

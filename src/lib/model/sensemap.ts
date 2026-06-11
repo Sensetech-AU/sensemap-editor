@@ -6,6 +6,7 @@
 import * as Base from './base';
 import * as Coordinate from './coordinate';
 import * as Json from '../json';
+import * as geometric from 'geometric';
 import { logger } from '../logging';
 import { UUID } from '../uuid';
 
@@ -114,7 +115,7 @@ export class Map extends Base.Entity {
    * @param append - level to be appended
    * @param via - threshold that connects the current top-most level
    * to the one being appended
-  */
+   */
   appendLevelAbove(append: Level, via: Threshold): boolean {
     if (this._levels.includes(append)) {
       throw new Error(`Level ${append} already exists in map`);
@@ -215,6 +216,52 @@ export class Map extends Base.Entity {
     return translated;
   }
 
+  /**
+   * Normalises data in the map.
+   */
+  normalise() {
+    // 1. Ensure usual device map orientation of the primary entrance being up
+
+    const primaryEntrance = this.primaryLevel.primaryEntrance;
+    const entranceRoom = this.primaryLevel.primaryRoom;
+    if (!entranceRoom.segments.has(primaryEntrance)) {
+      throw new Error(`{this} ${entranceRoom} does not contain ${primaryEntrance}`);
+    }
+
+    const roomToLeft = primaryEntrance.line.isLeftOf(entranceRoom.centroid);
+    const entranceAngle = primaryEntrance.line.angleFromHorizontal;
+    const rotationAngle = roomToLeft ? 0 - entranceAngle : 180 - entranceAngle;
+    this._rotate(rotationAngle);
+
+    // 2. Estimate length of a pip in meters
+
+    // 3. Other things
+  }
+
+  _rotate(degrees: number) {
+    // Thresholds and are shared between levels, so keep track of those
+    // that have been rotated must be handled such that they are
+    // rotated multiple times.
+    const rotatedThresholds = new Set();
+
+    for (const level of this._levels) {
+      level._rotate(degrees)
+
+      for (const threshold of level.thresholds) {
+        if (!rotatedThresholds.has(threshold)) {
+          rotatedThresholds.add(threshold);
+          // Likewise, threshold segments may be shared with a level, only
+          // rotate those that are not
+          for (const segement of threshold.segments) {
+            if (!level.segments.has(segement)) {
+              segement.rotate(degrees);
+            }
+          }
+        }
+      }
+    }
+  }
+
 }
 
 
@@ -270,7 +317,7 @@ export abstract class Region extends Base.Entity {
   }
 
   _setSegements(segments: Segment[]) {
-    logger.debug(`${this}: setting segments...`);
+    logger.debug(() => `${this}: setting segments...`);
     if (segments.length == 0) {
       throw new Error('Segment list must not be empty');
     }
@@ -357,11 +404,12 @@ export abstract class Segment extends Base.Entity {
   }
   private _line: Coordinate.Cartesian2DLine;
 
-  constructor(a: Region,
+  constructor(name: string | null,
+              a: Region,
               b: Region | null,
               connection: ConnectionType,
               line: Coordinate.Cartesian2DLine) {
-    super(null);
+    super(name);
     if (a === b) {
       throw new Error(`Segment regions not distinct: ${a}`);
     }
@@ -387,8 +435,12 @@ export abstract class Segment extends Base.Entity {
     );
   }
 
+  rotate(degrees: number) {
+    this._line = this._line.rotate(degrees);
+  }
+
   toString(): string {
-    return `${this.constructor.name}(line: ${this.line}, a: ${this.a}, b: ${this.b})`;
+    return `${this.constructor.name}(name: ${this.name}, line: ${this.line}, a: ${this.a}, b: ${this.b})`;
   }
 
 }
@@ -421,14 +473,45 @@ export class Level extends Region {
   public get rooms(): Room[] {
     return [...this._rooms];
   }
-  private _rooms: Room[];
+  private _rooms: Room[] = [];
 
   /**
-   * Returns the first element of {@link Level.rooms}.
+   * First element of {@link Level.rooms}.
    */
-  public get primaryLevel(): Room {
+  public get primaryRoom(): Room {
+    if (this._rooms.length == 0) {
+      throw new Error(`${this} has no rooms`);
+    }
     return this._rooms[0];
   }
+
+  /**
+   * Public, main or usual passage used to enter this level.
+   *
+   * For ground floor levels, this would be the main entrance to the
+   * building. For uppper or lower levels, this would be the entrance
+   * that connects to the main threshold that provides access to the
+   * floor.
+   */
+  public get primaryEntrance(): Passage {
+    if (this._primaryEntrance == null) {
+      throw new Error(`${this} has no primary entrance`);
+    }
+    return this._primaryEntrance;
+  }
+  private _primaryEntrance: Passage | null = null;
+
+  /**
+   * Thresholds connected to this level.
+   *
+   * This list is a partial ordering measured by their topological
+   * distance from the level's main entrance. The first room is by
+   * definition the room that contains the level's main entrance.
+   */
+  public get thresholds(): Set<Threshold> {
+    return new Set(this._thresholds);
+  }
+  private _thresholds: Set<Threshold> = new Set();
 
   /**
    * The bounds of the region, as defined by its segments.
@@ -439,12 +522,38 @@ export class Level extends Region {
     );
   }
 
-  public constructor(name: string | null, primaryRoom: Room) {
-    super(name, new Set(primaryRoom.segments));
-    this._rooms = [primaryRoom];
+  public constructor(name: string | null) {
+    super(name, new Set());
   }
 
-  public appendRoom(room: Room) {
+  /**
+   * Determines if this level as a room with the given identifier.
+   *
+   * @return `true` if found, else `false`
+   * @param id - unique identifier of the desired room
+   */
+  public hasRoom(id: UUID): boolean {
+    return (this.getRoom(id) !== undefined);
+  }
+
+  /**
+   * Finds room with the given identifier in this level.
+   *
+   * @return `true` if found, else `false`
+   * @param id - unique identifier of the desired room
+   */
+  public getRoom(id: UUID): Room | undefined {
+    return this._rooms.find(r => r.id == id);
+  }
+
+  /**
+   * Adds a room to this level.
+   *
+   * @param room - a room to add, that does not already exist on the
+   * level
+   */
+  public appendRoom(room: Room): void {
+    logger.debug(() => `${this}: Appending room ${room}`);
     if (this._rooms.includes(room)) {
       throw new Error(`${this} already contains ${room}`);
     }
@@ -454,22 +563,127 @@ export class Level extends Region {
     }
   }
 
-  public hasRoom(id: UUID): boolean {
-    return (this._rooms.find(r => r.id == id) !== undefined);
-  }
-
-  public getRoom(id: UUID): Room {
-    const room = this._rooms.find(r => r.id == id);
-    if (room === undefined) {
-      throw new Error(`No such room: ${id}`);
+  /**
+   * Adds a threshold to this level
+   *
+   * @param threshold - a threshold to add, that does not already
+   * exist on the level
+   */
+  public appendThreshold(threshold: Threshold): void {
+    logger.debug(() => `${this}: Appending threshold ${threshold}`);
+    if (this._thresholds.has(threshold)) {
+      throw new Error(`${this} already contains ${threshold}`);
     }
-    return room;
+    this._thresholds.add(threshold);
   }
 
- _translate(x: number, y: number) {
-    logger.debug(`Translating ${this} by (${x},${y})`);
+  /**
+   * Determines the minimum distance between two rooms, in number of rooms.
+   *
+   * @returns minimum number of rooms that must be traversed to move
+   * between the two given rooms
+   * @param from - starting room
+   * @param to - destination room
+   */
+  minimumDistanceBetween(from: Region, to: Region): number {
+    logger.debug(() => `${this} finding distance from ${from} to ${to}`);
+    let distance: number | undefined = 0;
+
+    if (from !== to) {
+      const allDistances: globalThis.Map<Region, number> = new globalThis.Map();
+
+      const descend = (a: Region, depth: number): boolean => {
+        allDistances.set(a, depth);
+
+        const passages = [...a.segments].filter(s => s instanceof Passage);
+
+        // breadth first search since we're looking for the minimum
+        const found = passages.find(
+          segment => segment.a == a.id ? segment.b == to.id : segment.a == to.id
+        );
+        if (found !== undefined) {
+          allDistances.set(to, depth + 1);
+          return true;
+        }
+
+        // not found directly adjacent, so descend
+        for (const segment of passages) {
+          const adjacentId = segment.a == a.id ? segment.b : segment.a;
+          if (adjacentId != null) {
+            const adjacentRoom = this.getRoom(adjacentId);
+            if (adjacentRoom !== undefined &&
+              !allDistances.has(adjacentRoom) &&
+              descend(adjacentRoom, depth + 1)) {
+              return true;
+            }
+          }
+        }
+
+        return false;
+      };
+
+      descend(from, 0);
+      distance = allDistances.get(to);
+    }
+
+    if (distance === undefined) {
+      throw new Error(`${this} found no path from ${from} to ${to}`);
+    }
+    return distance;
+  }
+
+  /**
+   * Set the primary entrance for this level, re-ordering rooms accordingly.
+   *
+   * @param entrance - new primary entrance, must be an external
+   * entrance and have exactly one region connected to it that is a
+   * room on this level.
+   */
+  public updatePrimaryEntrance(entrance: Passage): void {
+    logger.debug(() => `${this}: Setting primary entrance to ${entrance}`);
+    if (entrance.connection != Segment.ConnectionType.EXTERNAL) {
+      throw new Error(`Entrance ${entrance} is not external`);
+    }
+
+    const roomA = this.getRoom(entrance.a);
+    const roomB = entrance.b != null ? this.getRoom(entrance.b) : undefined;
+    if (roomA !== undefined && roomB !== undefined) {
+      throw new Error(`${entrance} is connected to two rooms in ${this}`);
+    }
+
+    const primaryRoom = roomA || roomB || null;
+    if (primaryRoom == null) {
+      throw new Error(`${entrance} is not connected to any rooms in ${this}`);
+    }
+
+    const roomDistances: [Room, number][] = this._rooms.map(
+      room => [room, this.minimumDistanceBetween(primaryRoom, room)]
+    );
+    const updatedRooms = roomDistances.toSorted(
+      ([_rA, dA], [_rB, dB]) => dA - dB
+    ).map(
+      ([room, _]) => room
+    );
+
+    if (updatedRooms[0] != primaryRoom) {
+      throw new Error(`${primaryRoom} is not closest to entrance ${entrance}`);
+    }
+
+    this._primaryEntrance = entrance;
+    this._rooms = updatedRooms;
+  }
+
+  _translate(x: number, y: number) {
+    logger.debug(() => `${this}: Translating by (${x},${y})`);
     for (const segment of this._segments) {
       segment.translate(x, y);
+    }
+  }
+
+  _rotate(degrees: number) {
+    logger.debug(() => `${this}: rotating by ${degrees}°`);
+    for (const segment of this._segments) {
+      segment.rotate(degrees)
     }
   }
 
@@ -481,6 +695,18 @@ export class Level extends Region {
  */
 export class Room extends Region {
 
+  get centroid(): Coordinate.Cartesian2DPoint {
+    const centroid = geometric.polygonCentroid(
+      this.points().map(p => p.toArray())
+    )
+    if (centroid.length == 0) {
+      throw new Error(`${this} has no centroid`);
+    }
+    return new Coordinate.Cartesian2DPoint(
+      centroid[0], centroid[1]
+    );
+  }
+
   constructor(name: string | null) {
     super(name, new Set());
   }
@@ -489,27 +715,39 @@ export class Room extends Region {
    * Returns a closed set of points contained by this segments in region.
    */
   points(): Coordinate.Cartesian2DPoint[] {
-    // XXX this works, but is all extremely inefficient
-    const segments = [...this._segments];
-    const points: Coordinate.Cartesian2DPoint[] = [];
-    const current = segments.pop();
-    if (current !== undefined) {
-      points.push(current.line.a, current.line.b);
+    logger.info(() => `${this}: building closed points from segment lines`);
+
+    // XXX this whole thing works, but is O(n^2) inefficient
+
+    const lines = new Set(this._segments.entries().map(([s, ]) => s.line));
+    const initialLine = lines[Symbol.iterator]().next().value;
+    if (initialLine === undefined) {
+      throw new Error(`${this} has no segments`);
     }
+    lines.delete(initialLine);
+
+    const points: Coordinate.Cartesian2DPoint[] = [
+      initialLine.a, initialLine.b
+    ];
+
     let lastPoint = points[points.length - 1];
-    while (current !== undefined && segments.length > 0) {
-      const nextSegment = segments.find(
-        s => s.line.a.equals(lastPoint) || s.line.b.equals(lastPoint)
+    while (lines.size > 0) {
+      const nextLine = lines[Symbol.iterator]().find(
+        (l) => l.contains(lastPoint)
       );
-      if (nextSegment === undefined) {
-        throw new Error(`Cannot find segment for ${lastPoint} in ${this._segments}`);
+      if (nextLine === undefined) {
+        throw new Error(
+          `Cannot find segment for ${lastPoint} in ${[...this._segments]}`
+        );
       }
 
-      lastPoint = nextSegment.line.a.equals(lastPoint)
-        ? nextSegment.line.b
-        : nextSegment.line.a;
+      lastPoint = nextLine.oppositeOf(lastPoint);
       points.push(lastPoint);
-      segments.splice(segments.indexOf(nextSegment), 1);
+      lines.delete(nextLine);
+    }
+
+    if (!points[0].equals(points[points.length -1])) {
+      throw new Error(`${this} points did not close: ${points}`);
     }
     return points;
   }

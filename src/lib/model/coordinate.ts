@@ -3,6 +3,8 @@
  * All rights reserved.
  */
 
+import * as geometric from 'geometric';
+
 
 /**
  * A Geographic point on the surface of the earth.
@@ -10,10 +12,24 @@
 export type Geographic = [lat: number, long: number, altitude?: number];
 
 
+// NB It may end up being worth replacing the following classes with
+// something like Shapetypes
+// <https://deardanieldavis.github.io/shapetypes/> that has a similar
+// API, if at some time a lot of additional geometric ops become
+// necessary.
+
+
 /**
  * A point in two-dimensional Cartesian space.
  */
 export class Cartesian2DPoint {
+
+  /**
+   * Constructs a point from a [number, number] tuple.
+   */
+  public static fromArray(points: [number, number]): Cartesian2DPoint {
+    return new Cartesian2DPoint(points[0], points[1]);
+  }
 
   /**
    * The smallest bounding rectangle that contains all given points.
@@ -47,6 +63,13 @@ export class Cartesian2DPoint {
     return (this.x == other.x) && (this.y == other.y);
   }
 
+  /*
+   * Returns the point as `[x, y]` array.
+   */
+  toArray(): [number, number] {
+    return [this.x, this.y];
+  }
+
   /** Generates a string representation of the point, for development only. */
   public toString(): string {
     return `Cartesian2DPoint(${this.x}, ${this.y})`;
@@ -66,6 +89,16 @@ export class Cartesian2DPoint {
  * greater than, less than, or equal to that of `b`.
  */
 export class Cartesian2DLine {
+
+  /**
+   * Constructs a line from a [[number, number], [number, number]] tuple.
+   */
+  public static fromArray(points: [[number, number], [number, number]]): Cartesian2DLine {
+    return new Cartesian2DLine(
+      Cartesian2DPoint.fromArray(points[0]),
+      Cartesian2DPoint.fromArray(points[1])
+    );
+  }
 
   /**
    * The smallest bounding rectangle that contains all given lines.
@@ -92,6 +125,23 @@ export class Cartesian2DLine {
   }
 
   /**
+   * Angle of this line in degrees with respect to the positive horizontal axis.
+   */
+  get angleFromHorizontal(): number {
+    return geometric.lineAngle(this.toArray());
+  }
+
+  /**
+   * Point that lies on the line half way between the two endpoints.
+   */
+  get midpoint(): Cartesian2DPoint {
+    return new Cartesian2DPoint(
+      (this.a.x + this.b.x) / 2,
+      (this.a.y + this.b.y) / 2,
+    );
+  }
+
+  /**
    * The smallest bounding rectangle containing this line's two points.
    */
   get bounds(): Cartesian2DRectangle {
@@ -113,8 +163,63 @@ export class Cartesian2DLine {
   equals(other: Cartesian2DLine): boolean {
     return (
       this.a.equals(other.a) && this.b.equals(other.b) ||
-      this.a.equals(other.b) && this.b.equals(other.a)
+        this.a.equals(other.b) && this.b.equals(other.a)
     );
+  }
+
+  /**
+   * Determines if a point lies on this line.
+   */
+  contains(point: Cartesian2DPoint): boolean {
+    return (
+      this.a.equals(point) ||
+        this.b.equals(point) ||
+        geometric.pointOnLine(point.toArray(), this.toArray())
+    );
+  }
+
+  /**
+   * Determines the point at the other end of the line.
+   */
+  oppositeOf(point: Cartesian2DPoint): Cartesian2DPoint {
+    if (this.a.equals(point)) {
+      return this.b;
+    }
+    if (this.b.equals(point)) {
+      return this.a;
+    }
+    throw new Error(`{this} does not have endpoint ${point}`);
+  }
+
+  /**
+   * Determines if a point is to the left of this line.
+   */
+  isLeftOf(point: Cartesian2DPoint): boolean {
+    return geometric.pointLeftofLine(point.toArray(), this.toArray());
+  }
+
+  /**
+   * Determines if a point is to the right of this line.
+   */
+  isRightOf(point: Cartesian2DPoint): boolean {
+    return geometric.pointRightofLine(point.toArray(), this.toArray());
+  }
+
+  /**
+   * Rotates the segment around the origin.
+   */
+  rotate(degrees: number): Cartesian2DLine {
+    const rotated = geometric.lineRotate(this.toArray(), degrees, [0, 0]);
+    return Cartesian2DLine.fromArray(
+      rotated.map((p) => p.map(Math.round)) as [[number, number], [number, number]]
+    );
+  }
+
+  /*
+   * Returns the line as an array of point arrays.
+   */
+  toArray(): [[number, number], [number, number]] {
+    return [this.a.toArray(), this.b.toArray()]
   }
 
   /** Generates a string representation of the line, for development only. */
@@ -151,17 +256,17 @@ export class Cartesian2DRectangle {
     );
   }
 
-    /**
+  /**
    * The smallest bounding rectangle that contains all given rectangles.
    */
   static boundsOf(points: Cartesian2DRectangle[]): Cartesian2DRectangle {
     const origin = new Cartesian2DPoint(
-        points.reduce(
-          (acc, cur) => Math.min(acc, cur.origin.x), Number.MAX_VALUE
-        ),
-        points.reduce(
-          (acc, cur) => Math.min(acc, cur.origin.y), Number.MAX_VALUE
-        )
+      points.reduce(
+        (acc, cur) => Math.min(acc, cur.origin.x), Number.MAX_VALUE
+      ),
+      points.reduce(
+        (acc, cur) => Math.min(acc, cur.origin.y), Number.MAX_VALUE
+      )
     );
     const maxWidth = points.reduce(
       (acc, cur) => Math.max(acc, cur.width), Number.MIN_VALUE

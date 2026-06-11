@@ -6,6 +6,12 @@
 import * as model from './coordinate';
 
 describe('Cartesian2DPoint', () => {
+  test('fromArray', () => {
+    const point = model.Cartesian2DPoint.fromArray([1, 2]);
+    expect(point.x).toEqual(1);
+    expect(point.y).toEqual(2);
+  });
+
   test('constructor', () => {
     const point = new model.Cartesian2DPoint(1, 2);
     expect(point.x).toEqual(1);
@@ -39,6 +45,12 @@ describe('Cartesian2DPoint', () => {
     expect(d.equals(a)).toBe(false);
   });
 
+  test('toArray', () => {
+    expect(
+      new model.Cartesian2DPoint(1, 2).toArray()
+    ).toEqual([1, 2]);
+  });
+
   test('toString', () => {
     expect(
       new model.Cartesian2DPoint(1, 2).toString()
@@ -48,6 +60,12 @@ describe('Cartesian2DPoint', () => {
 
 
 describe('Cartesian2DLine', () => {
+  test('fromArray', () => {
+    const line = model.Cartesian2DLine.fromArray([[1, 2], [3, 4]]);
+    expect(line.a).toEqual(model.Cartesian2DPoint.fromArray([1, 2]));
+    expect(line.b).toEqual(model.Cartesian2DPoint.fromArray([3, 4]));
+  });
+
   test('constructor', () => {
     const line = new model.Cartesian2DLine(
       new model.Cartesian2DPoint( 0, 1 ),
@@ -76,6 +94,75 @@ describe('Cartesian2DLine', () => {
     expect(bounds.origin.y).toEqual(-200);
     expect(bounds.width).toEqual(400);
     expect(bounds.height).toEqual(600);
+  });
+
+  test('angleFromHorizontal', () => {
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( 1, 1 )
+      ).angleFromHorizontal
+    ).toEqual(45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( -1, 1 )
+      ).angleFromHorizontal
+    ).toEqual(135);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( 1, -1 )
+      ).angleFromHorizontal
+    ).toEqual(-45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( -1, -1 )
+      ).angleFromHorizontal
+    ).toEqual(-135);
+
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 1, 1 ),
+        new model.Cartesian2DPoint( 2, 2 )
+      ).angleFromHorizontal
+    ).toEqual(45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( -2, -2 ),
+        new model.Cartesian2DPoint( -1, -1 )
+      ).angleFromHorizontal
+    ).toEqual(45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 1, 2 ),
+        new model.Cartesian2DPoint( 2, 1 )
+      ).angleFromHorizontal
+    ).toEqual(-45);
+  });
+
+  test('rotate', async () => {
+    const line = model.Cartesian2DLine.fromArray([[0, 0], [1, 0]]);
+    expect(line.rotate(90)).toEqual(
+      model.Cartesian2DLine.fromArray([[0, 0], [0, 1]])
+    );
+
+    expect(line.rotate(-90)).toEqual(
+      model.Cartesian2DLine.fromArray([[0, 0], [0, -1]])
+    );
+  });
+
+  test('contains', () => {
+    const line = new model.Cartesian2DLine(
+      new model.Cartesian2DPoint( -1, -1 ),
+      new model.Cartesian2DPoint( 1, 1 )
+    );
+    expect(line.contains(new model.Cartesian2DPoint(-1, -1))).toBe(true);
+    expect(line.contains(new model.Cartesian2DPoint(1, 1))).toBe(true);
+    expect(line.contains(new model.Cartesian2DPoint(0, 0))).toBe(true);
+    expect(line.contains(new model.Cartesian2DPoint(1, 0))).toBe(false);
+    expect(line.contains(new model.Cartesian2DPoint(0, 1))).toBe(false);
   });
 
   test('equals', () => {
@@ -110,6 +197,15 @@ describe('Cartesian2DLine', () => {
     expect(a.equals(e)).toBe(false);
     expect(c.equals(d)).toBe(false);
     expect(c.equals(e)).toBe(false);
+  });
+
+  test('toArray', () => {
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 1, 2 ),
+        new model.Cartesian2DPoint( 3, 4 )
+      ).toArray()
+    ).toEqual([[1, 2], [3, 4]]);
   });
 
   test('toString', () => {
