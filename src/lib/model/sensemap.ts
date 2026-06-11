@@ -450,6 +450,18 @@ export class Level extends Region {
   private _primaryEntrance: Passage | null = null;
 
   /**
+   * Thresholds connected to this level.
+   *
+   * This list is a partial ordering measured by their topological
+   * distance from the level's main entrance. The first room is by
+   * definition the room that contains the level's main entrance.
+   */
+  public get thresholds(): Set<Threshold> {
+    return new Set(this._thresholds);
+  }
+  private _thresholds: Set<Threshold> = new Set();
+
+  /**
    * The bounds of the region, as defined by its segments.
    */
   public get bounds(): Coordinate.Cartesian2DRectangle {
@@ -497,6 +509,20 @@ export class Level extends Region {
     for (const segment of room.segments) {
       this._segments.add(segment);
     }
+  }
+
+  /**
+   * Adds a threshold to this level
+   *
+   * @param threshold - a threshold to add, that does not already
+   * exist on the level
+   */
+  public appendThreshold(threshold: Threshold): void {
+    logger.debug(() => `${this}: Appending threshold ${threshold}`);
+    if (this._thresholds.has(threshold)) {
+      throw new Error(`${this} already contains ${threshold}`);
+    }
+    this._thresholds.add(threshold);
   }
 
   /**

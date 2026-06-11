@@ -315,6 +315,7 @@ export function buildStockSensemaps(): SenseMap.Map[] {
   ground.appendRoom(living.region);
   ground.appendRoom(kitchen.region);
   ground.appendRoom(laundry.region);
+  ground.appendThreshold(stairs.region);
   ground.updatePrimaryEntrance(groundEntrance);
 
   logger.debug(() => `${ground} bounds: ${ground.bounds}`);
@@ -332,6 +333,7 @@ export function buildStockSensemaps(): SenseMap.Map[] {
   upper.appendRoom(bathroom.region);
   ground.updatePrimaryEntrance(upperEntrance);
 
+  upper.appendThreshold(stairs.region);
   logger.debug(() => `${upper} bounds: ${upper.bounds}`);
 
   const piperStreet = new SenseMap.Map(
