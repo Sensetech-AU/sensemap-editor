@@ -357,11 +357,12 @@ export abstract class Segment extends Base.Entity {
   }
   private _line: Coordinate.Cartesian2DLine;
 
-  constructor(a: Region,
+  constructor(name: string | null,
+              a: Region,
               b: Region | null,
               connection: ConnectionType,
               line: Coordinate.Cartesian2DLine) {
-    super(null);
+    super(name);
     if (a === b) {
       throw new Error(`Segment regions not distinct: ${a}`);
     }
@@ -388,7 +389,7 @@ export abstract class Segment extends Base.Entity {
   }
 
   toString(): string {
-    return `${this.constructor.name}(line: ${this.line}, a: ${this.a}, b: ${this.b})`;
+    return `${this.constructor.name}(name: ${this.name}, line: ${this.line}, a: ${this.a}, b: ${this.b})`;
   }
 
 }
