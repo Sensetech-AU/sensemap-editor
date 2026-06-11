@@ -3,6 +3,8 @@
  * All rights reserved.
  */
 
+import * as geometric from 'geometric';
+
 
 /**
  * A Geographic point on the surface of the earth.
@@ -10,10 +12,24 @@
 export type Geographic = [lat: number, long: number, altitude?: number];
 
 
+// NB It may end up being worth replacing the following classes with
+// something like Shapetypes
+// <https://deardanieldavis.github.io/shapetypes/> that has a similar
+// API, if at some time a lot of additional geometric ops become
+// necessary.
+
+
 /**
  * A point in two-dimensional Cartesian space.
  */
 export class Cartesian2DPoint {
+
+  /**
+   * Constructs a point from a [number, number] tuple.
+   */
+  public static fromArray(points: [number, number]): Cartesian2DPoint {
+    return new Cartesian2DPoint(points[0], points[1]);
+  }
 
   /**
    * The smallest bounding rectangle that contains all given points.
@@ -47,6 +63,13 @@ export class Cartesian2DPoint {
     return (this.x == other.x) && (this.y == other.y);
   }
 
+  /*
+   * Returns the point as `[x, y]` array.
+   */
+  toArray(): [number, number] {
+    return [this.x, this.y];
+  }
+
   /** Generates a string representation of the point, for development only. */
   public toString(): string {
     return `Cartesian2DPoint(${this.x}, ${this.y})`;
@@ -66,6 +89,16 @@ export class Cartesian2DPoint {
  * greater than, less than, or equal to that of `b`.
  */
 export class Cartesian2DLine {
+
+  /**
+   * Constructs a line from a [[number, number], [number, number]] tuple.
+   */
+  public static fromArray(points: [[number, number], [number, number]]): Cartesian2DLine {
+    return new Cartesian2DLine(
+      Cartesian2DPoint.fromArray(points[0]),
+      Cartesian2DPoint.fromArray(points[1])
+    );
+  }
 
   /**
    * The smallest bounding rectangle that contains all given lines.
@@ -113,8 +146,18 @@ export class Cartesian2DLine {
   equals(other: Cartesian2DLine): boolean {
     return (
       this.a.equals(other.a) && this.b.equals(other.b) ||
-      this.a.equals(other.b) && this.b.equals(other.a)
+        this.a.equals(other.b) && this.b.equals(other.a)
     );
+  }
+
+    );
+  }
+
+  /*
+   * Returns the line as an array of point arrays.
+   */
+  toArray(): [[number, number], [number, number]] {
+    return [this.a.toArray(), this.b.toArray()]
   }
 
   /** Generates a string representation of the line, for development only. */

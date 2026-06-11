@@ -16,6 +16,7 @@
     "@ionic/react-router": "^8.8.9",
     "@types/react-router": "^5.1.20",
     "@types/react-router-dom": "^5.3.3",
+    "geometric": "^3.0.3",
     "ionicons": "^7.4.0",
     "pino": "^10.3.1",
     "react": "^19.2.7",
