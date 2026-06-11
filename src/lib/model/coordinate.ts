@@ -151,17 +151,17 @@ export class Cartesian2DRectangle {
     );
   }
 
-    /**
+  /**
    * The smallest bounding rectangle that contains all given rectangles.
    */
   static boundsOf(points: Cartesian2DRectangle[]): Cartesian2DRectangle {
     const origin = new Cartesian2DPoint(
-        points.reduce(
-          (acc, cur) => Math.min(acc, cur.origin.x), Number.MAX_VALUE
-        ),
-        points.reduce(
-          (acc, cur) => Math.min(acc, cur.origin.y), Number.MAX_VALUE
-        )
+      points.reduce(
+        (acc, cur) => Math.min(acc, cur.origin.x), Number.MAX_VALUE
+      ),
+      points.reduce(
+        (acc, cur) => Math.min(acc, cur.origin.y), Number.MAX_VALUE
+      )
     );
     const maxWidth = points.reduce(
       (acc, cur) => Math.max(acc, cur.width), Number.MIN_VALUE

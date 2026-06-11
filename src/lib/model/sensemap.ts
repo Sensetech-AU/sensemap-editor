@@ -114,7 +114,7 @@ export class Map extends Base.Entity {
    * @param append - level to be appended
    * @param via - threshold that connects the current top-most level
    * to the one being appended
-  */
+   */
   appendLevelAbove(append: Level, via: Threshold): boolean {
     if (this._levels.includes(append)) {
       throw new Error(`Level ${append} already exists in map`);
@@ -270,7 +270,7 @@ export abstract class Region extends Base.Entity {
   }
 
   _setSegements(segments: Segment[]) {
-    logger.debug(`${this}: setting segments...`);
+    logger.debug(() => `${this}: setting segments...`);
     if (segments.length == 0) {
       throw new Error('Segment list must not be empty');
     }
@@ -469,7 +469,8 @@ export class Level extends Region {
   /**
    * Adds a room to this level.
    *
-   * @param room - a room to add, that does not already exist on the level
+   * @param room - a room to add, that does not already exist on the
+   * level
    */
   public appendRoom(room: Room): void {
     logger.debug(() => `${this}: Appending room ${room}`);
