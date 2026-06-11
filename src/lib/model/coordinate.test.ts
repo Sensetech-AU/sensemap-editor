@@ -96,6 +96,63 @@ describe('Cartesian2DLine', () => {
     expect(bounds.height).toEqual(600);
   });
 
+  test('angleFromHorizontal', () => {
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( 1, 1 )
+      ).angleFromHorizontal
+    ).toEqual(45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( -1, 1 )
+      ).angleFromHorizontal
+    ).toEqual(135);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( 1, -1 )
+      ).angleFromHorizontal
+    ).toEqual(-45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 0, 0 ),
+        new model.Cartesian2DPoint( -1, -1 )
+      ).angleFromHorizontal
+    ).toEqual(-135);
+
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 1, 1 ),
+        new model.Cartesian2DPoint( 2, 2 )
+      ).angleFromHorizontal
+    ).toEqual(45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( -2, -2 ),
+        new model.Cartesian2DPoint( -1, -1 )
+      ).angleFromHorizontal
+    ).toEqual(45);
+    expect(
+      new model.Cartesian2DLine(
+        new model.Cartesian2DPoint( 1, 2 ),
+        new model.Cartesian2DPoint( 2, 1 )
+      ).angleFromHorizontal
+    ).toEqual(-45);
+  });
+
+  test('rotate', async () => {
+    const line = model.Cartesian2DLine.fromArray([[0, 0], [1, 0]]);
+    expect(line.rotate(90)).toEqual(
+      model.Cartesian2DLine.fromArray([[0, 0], [0, 1]])
+    );
+
+    expect(line.rotate(-90)).toEqual(
+      model.Cartesian2DLine.fromArray([[0, 0], [0, -1]])
+    );
+  });
+
   test('contains', () => {
     const line = new model.Cartesian2DLine(
       new model.Cartesian2DPoint( -1, -1 ),

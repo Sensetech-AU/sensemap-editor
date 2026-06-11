@@ -125,6 +125,23 @@ export class Cartesian2DLine {
   }
 
   /**
+   * Angle of this line in degrees with respect to the positive horizontal axis.
+   */
+  get angleFromHorizontal(): number {
+    return geometric.lineAngle(this.toArray());
+  }
+
+  /**
+   * Point that lies on the line half way between the two endpoints.
+   */
+  get midpoint(): Cartesian2DPoint {
+    return new Cartesian2DPoint(
+      (this.a.x + this.b.x) / 2,
+      (this.a.y + this.b.y) / 2,
+    );
+  }
+
+  /**
    * The smallest bounding rectangle containing this line's two points.
    */
   get bounds(): Cartesian2DRectangle {
@@ -172,6 +189,30 @@ export class Cartesian2DLine {
       return this.a;
     }
     throw new Error(`{this} does not have endpoint ${point}`);
+  }
+
+  /**
+   * Determines if a point is to the left of this line.
+   */
+  isLeftOf(point: Cartesian2DPoint): boolean {
+    return geometric.pointLeftofLine(point.toArray(), this.toArray());
+  }
+
+  /**
+   * Determines if a point is to the right of this line.
+   */
+  isRightOf(point: Cartesian2DPoint): boolean {
+    return geometric.pointRightofLine(point.toArray(), this.toArray());
+  }
+
+  /**
+   * Rotates the segment around the origin.
+   */
+  rotate(degrees: number): Cartesian2DLine {
+    const rotated = geometric.lineRotate(this.toArray(), degrees, [0, 0]);
+    return Cartesian2DLine.fromArray(
+      rotated.map((p) => p.map(Math.round)) as [[number, number], [number, number]]
+    );
   }
 
   /*

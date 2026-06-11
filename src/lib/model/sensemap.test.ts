@@ -5,6 +5,7 @@
 
 import { IDBFactory } from 'fake-indexeddb';
 
+import * as Coordinate from './coordinate';
 import * as Demo from './demo';
 import * as SenseMap from './sensemap';
 import * as Storage from '../storage';
@@ -93,6 +94,38 @@ describe('Room', () => {
       new Coordinate.Cartesian2DPoint (1914, -2457),
       new Coordinate.Cartesian2DPoint (1443, -2457)
     ]);
+  });
+});
+
+
+class TestSegment extends SenseMap.Segment {
+
+}
+
+describe('Segment', () => {
+  const regionA = new SenseMap.Room(null);
+  const regionB = new SenseMap.Room(null);
+
+  test('rotate', async () => {
+    const segment = new TestSegment(
+      'TestSegment',
+      regionA,
+      regionB,
+      SenseMap.Segment.ConnectionType.INTERNAL,
+      Coordinate.Cartesian2DLine.fromArray([[0, 0], [1, 0]])
+    );
+    segment.rotate(90);
+    expect(segment.line).toEqual(
+      Coordinate.Cartesian2DLine.fromArray([[0, 0], [0, 1]])
+    );
+    segment.rotate(-90);
+    expect(segment.line).toEqual(
+      Coordinate.Cartesian2DLine.fromArray([[0, 0], [1, 0]])
+    );
+    segment.rotate(-90);
+    expect(segment.line).toEqual(
+      Coordinate.Cartesian2DLine.fromArray([[0, 0], [0, -1]])
+    );
   });
 });
 

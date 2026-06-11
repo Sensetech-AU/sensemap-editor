@@ -6,6 +6,7 @@
 import * as Base from './base';
 import * as Coordinate from './coordinate';
 import * as Json from '../json';
+import * as geometric from 'geometric';
 import { logger } from '../logging';
 import { UUID } from '../uuid';
 
@@ -215,6 +216,52 @@ export class Map extends Base.Entity {
     return translated;
   }
 
+  /**
+   * Normalises data in the map.
+   */
+  normalise() {
+    // 1. Ensure usual device map orientation of the primary entrance being up
+
+    const primaryEntrance = this.primaryLevel.primaryEntrance;
+    const entranceRoom = this.primaryLevel.primaryRoom;
+    if (!entranceRoom.segments.has(primaryEntrance)) {
+      throw new Error(`{this} ${entranceRoom} does not contain ${primaryEntrance}`);
+    }
+
+    const roomToLeft = primaryEntrance.line.isLeftOf(entranceRoom.centroid);
+    const entranceAngle = primaryEntrance.line.angleFromHorizontal;
+    const rotationAngle = roomToLeft ? 0 - entranceAngle : 180 - entranceAngle;
+    this._rotate(rotationAngle);
+
+    // 2. Estimate length of a pip in meters
+
+    // 3. Other things
+  }
+
+  _rotate(degrees: number) {
+    // Thresholds and are shared between levels, so keep track of those
+    // that have been rotated must be handled such that they are
+    // rotated multiple times.
+    const rotatedThresholds = new Set();
+
+    for (const level of this._levels) {
+      level._rotate(degrees)
+
+      for (const threshold of level.thresholds) {
+        if (!rotatedThresholds.has(threshold)) {
+          rotatedThresholds.add(threshold);
+          // Likewise, threshold segments may be shared with a level, only
+          // rotate those that are not
+          for (const segement of threshold.segments) {
+            if (!level.segments.has(segement)) {
+              segement.rotate(degrees);
+            }
+          }
+        }
+      }
+    }
+  }
+
 }
 
 
@@ -386,6 +433,10 @@ export abstract class Segment extends Base.Entity {
         this._line.b.y + y
       )
     );
+  }
+
+  rotate(degrees: number) {
+    this._line = this._line.rotate(degrees);
   }
 
   toString(): string {
@@ -629,6 +680,13 @@ export class Level extends Region {
     }
   }
 
+  _rotate(degrees: number) {
+    logger.debug(() => `${this}: rotating by ${degrees}°`);
+    for (const segment of this._segments) {
+      segment.rotate(degrees)
+    }
+  }
+
 }
 
 
@@ -636,6 +694,18 @@ export class Level extends Region {
  * A room in a Sensemap level.
  */
 export class Room extends Region {
+
+  get centroid(): Coordinate.Cartesian2DPoint {
+    const centroid = geometric.polygonCentroid(
+      this.points().map(p => p.toArray())
+    )
+    if (centroid.length == 0) {
+      throw new Error(`${this} has no centroid`);
+    }
+    return new Coordinate.Cartesian2DPoint(
+      centroid[0], centroid[1]
+    );
+  }
 
   constructor(name: string | null) {
     super(name, new Set());

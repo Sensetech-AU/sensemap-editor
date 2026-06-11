@@ -346,6 +346,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
   );
   piperStreet.appendLevelAbove(upper, stairs.region);
 
+  piperStreet.normalise();
+
   return [
     piperStreet
   ];
