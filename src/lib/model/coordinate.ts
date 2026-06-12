@@ -35,15 +35,11 @@ export class Cartesian2DPoint {
    * The smallest bounding rectangle that contains all given points.
    */
   public static boundsOf(points: Cartesian2DPoint[]): Cartesian2DRectangle {
+    const xs = points.map(p => p.x);
+    const ys = points.map(p => p.y);
     return Cartesian2DRectangle.fromPoints(
-      new Cartesian2DPoint(
-        points.reduce((acc, cur) => Math.min(acc, cur.x), Number.MAX_VALUE),
-        points.reduce((acc, cur) => Math.min(acc, cur.y), Number.MAX_VALUE)
-      ),
-      new Cartesian2DPoint(
-        points.reduce((acc, cur) => Math.max(acc, cur.x), Number.MIN_VALUE),
-        points.reduce((acc, cur) => Math.max(acc, cur.y), Number.MIN_VALUE)
-      )
+      new Cartesian2DPoint(Math.min(...xs), Math.min(...ys)),
+      new Cartesian2DPoint(Math.max(...xs), Math.max(...ys)),
     );
   }
 
@@ -103,23 +99,10 @@ export class Cartesian2DLine {
   /**
    * The smallest bounding rectangle that contains all given lines.
    */
-  static boundsOf(points: Cartesian2DLine[]): Cartesian2DRectangle {
-    return Cartesian2DRectangle.fromPoints(
-      new Cartesian2DPoint(
-        points.reduce(
-          (acc, cur) => Math.min(acc, cur.a.x, cur.b.x), Number.MAX_VALUE
-        ),
-        points.reduce(
-          (acc, cur) => Math.min(acc, cur.a.y, cur.a.y), Number.MAX_VALUE
-        )
-      ),
-      new Cartesian2DPoint(
-        points.reduce(
-          (acc, cur) => Math.max(acc, cur.a.x, cur.b.x), Number.MIN_VALUE
-        ),
-        points.reduce(
-          (acc, cur) => Math.max(acc, cur.a.y, cur.b.y), Number.MIN_VALUE
-        )
+  static boundsOf(lines: Cartesian2DLine[]): Cartesian2DRectangle {
+    return Cartesian2DPoint.boundsOf(
+      lines.reduce<Cartesian2DPoint[]>(
+        (points, line) => { points.push(line.a, line.b); return points; }, []
       )
     );
   }
@@ -259,26 +242,14 @@ export class Cartesian2DRectangle {
   /**
    * The smallest bounding rectangle that contains all given rectangles.
    */
-  static boundsOf(points: Cartesian2DRectangle[]): Cartesian2DRectangle {
-    const origin = new Cartesian2DPoint(
-      points.reduce(
-        (acc, cur) => Math.min(acc, cur.origin.x), Number.MAX_VALUE
-      ),
-      points.reduce(
-        (acc, cur) => Math.min(acc, cur.origin.y), Number.MAX_VALUE
+  static boundsOf(rectangles: Cartesian2DRectangle[]): Cartesian2DRectangle {
+    return Cartesian2DPoint.boundsOf(
+      rectangles.reduce<Cartesian2DPoint[]>(
+        (points, rect) => {
+          points.push(rect.origin, rect.opposite); return points;
+        },
+        []
       )
-    );
-    const maxWidth = points.reduce(
-      (acc, cur) => Math.max(acc, cur.width), Number.MIN_VALUE
-    );
-    const maxHeight = points.reduce(
-      (acc, cur) => Math.max(acc, cur.height), Number.MIN_VALUE
-    );
-
-    return new Cartesian2DRectangle(
-      origin,
-      maxWidth - origin.x,
-      maxHeight - origin.y
     );
   }
 
