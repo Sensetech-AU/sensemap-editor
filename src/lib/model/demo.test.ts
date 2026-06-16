@@ -13,7 +13,12 @@ describe('Piper Street', () => {
     expect(map.name).toBe('Piper Street');
   });
 
-  test('Level origins should be similar', () => {
+  test('Map and level bound\'s origins should be similar', () => {
+    expect(
+      map.bounds.origin
+    ).toEqual(
+      new Cartesian2DPoint(0, 0)
+    );
     expect(
       map.levels[0].bounds.origin
     ).toEqual(

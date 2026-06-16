@@ -75,6 +75,15 @@ export class Map extends Base.Entity {
   private _geocodedLocation: Coordinate.Geographic | null = null;
 
   /**
+   * The bounds of the map, as defined by its levels.
+   */
+  get bounds(): Coordinate.Cartesian2DRectangle {
+    return Coordinate.Cartesian2DRectangle.boundsOf(
+      this._levels.map(l => l.bounds)
+    );
+  }
+
+  /**
    * Returns the size of one pip, absolute or estimated.
    *
    * If not null, this value is the physical scale in meters such that
@@ -235,7 +244,7 @@ export class Map extends Base.Entity {
    * Normalises data in the map.
    */
   normalise() {
-    // 1. Ensure usual device map orientation of the primary entrance being up
+    // Ensure usual device map orientation of the primary entrance being up
 
     const primaryEntrance = this.primaryLevel.primaryEntrance;
     const entranceRoom = this.primaryLevel.primaryRoom;
@@ -248,9 +257,19 @@ export class Map extends Base.Entity {
     const rotationAngle = roomToLeft ? 0 - entranceAngle : 180 - entranceAngle;
     this._rotate(rotationAngle);
 
-    // 2. Estimate length of a pip in meters
+    // Translate so that the map's bound's origin is (0, 0)
+    const bounds = this.bounds;
+    logger.debug(`${this}: rotated bounds: ${bounds}`);
+    for (const level of this._levels) {
+      logger.trace(`${level}: existing bounds: ${level.bounds}`);
+      level._translate(-bounds.origin.x, -bounds.origin.y);
+      logger.trace(`${level}: new bounds: ${level.bounds}`);
+    }
 
-    // 3. Other things
+    // Estimate length of a pip in meters
+    // XXX TODO
+
+    // Other things
   }
 
   _rotate(degrees: number) {
