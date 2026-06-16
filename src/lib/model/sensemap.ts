@@ -3,10 +3,11 @@
  * All rights reserved.
  */
 
+import * as geometric from 'geometric';
+
 import * as Base from './base';
 import * as Coordinate from './coordinate';
 import * as Json from '../json';
-import * as geometric from 'geometric';
 import { logger } from '../logging';
 import { UUID } from '../uuid';
 
