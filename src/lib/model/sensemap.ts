@@ -263,6 +263,10 @@ export class Map extends Base.Entity {
     }
   }
 
+  toString(): string {
+    return `${this.constructor.name}(name: ${this.name})`;
+  }
+
 }
 
 
