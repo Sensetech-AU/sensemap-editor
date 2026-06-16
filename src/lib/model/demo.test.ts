@@ -3,7 +3,7 @@
  * All rights reserved.
  */
 
-import { logger } from '../logging';
+import { Cartesian2DPoint } from './coordinate';
 import * as demo from './demo';
 
 describe('Piper Street', () => {
@@ -11,6 +11,19 @@ describe('Piper Street', () => {
 
   test('SenseMap demo data', () => {
     expect(map.name).toBe('Piper Street');
+  });
+
+  test('Level origins should be similar', () => {
+    expect(
+      map.levels[0].bounds.origin
+    ).toEqual(
+      new Cartesian2DPoint(0, 2)
+    );
+    expect(
+      map.levels[1].bounds.origin
+    ).toEqual(
+      new Cartesian2DPoint(7, 0)
+    );
   });
 
   test('All rooms return valid points', () => {

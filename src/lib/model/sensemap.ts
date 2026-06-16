@@ -118,10 +118,14 @@ export class Map extends Base.Entity {
    * to the one being appended
    */
   appendLevelAbove(append: Level, via: Threshold): boolean {
+    logger.debug(`${this}: appending ${append} via ${via}`);
     if (this._levels.includes(append)) {
       throw new Error(`Level ${append} already exists in map`);
     }
     const top = this._levels[this._levels.length - 1];
+
+    logger.trace(`Top level bounds: ${top.bounds}`);
+    logger.trace(`New level bounds: ${append.bounds}`);
 
     // Different levels may be in a different coordinate space, so
     // work out where they connect using `via` and translate the
@@ -154,6 +158,8 @@ export class Map extends Base.Entity {
 
     const viaPassageToTop = externalPassageTo(top);
     const viaPassageToNew = externalPassageTo(append);
+    logger.trace(`viaPassageToTop: ${viaPassageToTop}`);
+    logger.trace(`viaPassageToNew: ${viaPassageToNew}`);
     if (viaPassageToTop == viaPassageToNew) {
       throw new Error(
         `External passage to top and new cannot be the same: ${viaPassageToNew}`
@@ -173,6 +179,8 @@ export class Map extends Base.Entity {
 
     const topPassageToVia = externalPassageFrom(top);
     const newPassageToVia = externalPassageFrom(append);
+    logger.trace(`topPassageToVia: ${topPassageToVia}`);
+    logger.trace(`newPassageToVia: ${newPassageToVia}`);
 
     const passageAlignsWithTop = viaPassageToTop.line.equals(
       topPassageToVia.line
@@ -183,6 +191,7 @@ export class Map extends Base.Entity {
 
     let translated = false;
     if (passageAlignsWithTop != passageAlignsWithNew) {
+      logger.debug(`Translating ${append} when appending to map`);
       translated = true;
       // one of the passage sets does not align with the other, so
       // need to translate new level
@@ -195,10 +204,15 @@ export class Map extends Base.Entity {
         fixedLine = viaPassageToTop.line;
         translatedLine = topPassageToVia.line;
       }
-      append._translate(
-        fixedLine.bounds.origin.x - translatedLine.bounds.origin.x,
-        fixedLine.bounds.origin.y - translatedLine.bounds.origin.y
-      );
+      logger.trace(` -> Fixed line: ${fixedLine}, bounds: ${fixedLine.bounds}`);
+      logger.trace(` -> Translated line: ${translatedLine}, bounds: ${translatedLine.bounds}`);
+
+      const tX = translatedLine.bounds.origin.x - fixedLine.bounds.origin.x;
+      const tY = translatedLine.bounds.origin.y - fixedLine.bounds.origin.y;
+      append._translate(tX, tY);
+
+      logger.trace(`Top level bounds: ${top.bounds}`);
+      logger.trace(`New level bounds: ${append.bounds}`);
     } else if (!passageAlignsWithTop && !passageAlignsWithNew) {
       throw new Error(`${via} passages do not align with ${top} or ${append}`);
     } else {

@@ -82,17 +82,17 @@ describe('Room', () => {
     expect(
       living.points()
     ).toEqual([
-      new Coordinate.Cartesian2DPoint (1443, -2457),
-      new Coordinate.Cartesian2DPoint (1443, -3198),
-      new Coordinate.Cartesian2DPoint (1768, -3198),
-      new Coordinate.Cartesian2DPoint (1768, -3264),
-      new Coordinate.Cartesian2DPoint (1942, -3264),
-      new Coordinate.Cartesian2DPoint (2233, -3264),
-      new Coordinate.Cartesian2DPoint (2233, -2615),
-      new Coordinate.Cartesian2DPoint (2067, -2615),
-      new Coordinate.Cartesian2DPoint (2067, -2457),
-      new Coordinate.Cartesian2DPoint (1914, -2457),
-      new Coordinate.Cartesian2DPoint (1443, -2457)
+      new Coordinate.Cartesian2DPoint(0, 1119),
+      new Coordinate.Cartesian2DPoint(0, 378),
+      new Coordinate.Cartesian2DPoint(325, 378),
+      new Coordinate.Cartesian2DPoint(325, 312),
+      new Coordinate.Cartesian2DPoint(499, 312),
+      new Coordinate.Cartesian2DPoint(790, 312),
+      new Coordinate.Cartesian2DPoint(790, 961),
+      new Coordinate.Cartesian2DPoint(624, 961),
+      new Coordinate.Cartesian2DPoint(624, 1119),
+      new Coordinate.Cartesian2DPoint(471, 1119),
+      new Coordinate.Cartesian2DPoint(0, 1119)
     ]);
   });
 });
