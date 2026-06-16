@@ -715,8 +715,6 @@ export class Room extends Region {
    * Returns a closed set of points contained by this segments in region.
    */
   points(): Coordinate.Cartesian2DPoint[] {
-    logger.info(() => `${this}: building closed points from segment lines`);
-
     // XXX this whole thing works, but is O(n^2) inefficient
 
     const lines = new Set(this._segments.entries().map(([s, ]) => s.line));

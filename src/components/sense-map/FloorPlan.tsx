@@ -9,6 +9,7 @@ import * as Model from '../../lib/model/sensemap';
 import { UUID } from '../../lib/uuid';
 
 import './FloorPlan.css';
+import { logger } from '../../lib/logging';
 
 
 interface Props {
@@ -62,6 +63,7 @@ export const FloorPlan: React.FunctionComponent<Props> = (
 
   const segments = [...level.segments].map(
     segment => {
+      logger.debug(`Adding line for ${segment}`);
       const line = segment.line;
       const classNames = [
         'segment',
@@ -83,6 +85,7 @@ export const FloorPlan: React.FunctionComponent<Props> = (
 
   const rooms = [...level.rooms].map(
     room => {
+      logger.debug(`Adding polygon for ${room}`);
       const points = room.points().map(p => p.x + ',' + p.y).join(' ');
       const classNames = ['region', room.constructor.name.toLowerCase()];
       return (
