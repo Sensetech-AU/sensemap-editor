@@ -251,10 +251,11 @@ export class Map extends Base.Entity {
       for (const threshold of level.thresholds) {
         if (!rotatedThresholds.has(threshold)) {
           rotatedThresholds.add(threshold);
-          // Likewise, threshold segments may be shared with a level, only
-          // rotate those that are not
+          // Likewise, threshold segments may be shared with a level,
+          // only rotate those that do not have region opposite, since
+          // that should belong to a room
           for (const segement of threshold.segments) {
-            if (!level.segments.has(segement)) {
+            if (segement.oppositeTo(threshold) == null) {
               segement.rotate(degrees);
             }
           }
