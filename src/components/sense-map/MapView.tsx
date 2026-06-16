@@ -17,6 +17,8 @@ import {
   IonIcon,
   IonInput,
   IonRow,
+  IonSelect,
+  IonSelectOption,
   IonTitle,
   IonToolbar
 } from '@ionic/react';
@@ -48,10 +50,16 @@ export const MapView: React.FunctionComponent<Props> = (
 ) => {
   const { id } = Router.useParams<Params>();
   const [
-    senseMap, setSenseMap
+    senseMap,
+    setSenseMap
   ] = React.useState<SenseMap.Map | null>(null);
   const [
-    deviceMap, setDeviceMap
+    selectedLevel,
+    setSelectedLevel
+  ] = React.useState<SenseMap.Level | null>(null);
+  const [
+    deviceMap,
+    setDeviceMap
   ] = React.useState<DeviceMap.Map>(
     new DeviceMap.Map(
       '',
@@ -74,6 +82,7 @@ export const MapView: React.FunctionComponent<Props> = (
           deviceMap.updateLabel();
         }
         setSenseMap(senseMap);
+        setSelectedLevel(senseMap.levels[0]);
         setDeviceMap(deviceMap);
       }
     }
@@ -101,6 +110,12 @@ export const MapView: React.FunctionComponent<Props> = (
     }
   }
 
+  const levelItems = senseMap != null
+    ? senseMap.levels.map(l => (
+      <IonSelectOption key={l.id} value={l}>{ l.name }</IonSelectOption>
+    ))
+    : null;
+
   return (
     <>
       <IonHeader>
@@ -115,6 +130,13 @@ export const MapView: React.FunctionComponent<Props> = (
                       placeholder="Map name"
                       onIonInput={e => setName(e.detail.value || null)}/>
           </IonTitle>
+          <IonButtons slot="end">
+            <IonSelect aria-label="Level"
+                       value={selectedLevel}
+                       onIonChange={e => setSelectedLevel(e.detail.value)}>
+              { levelItems }
+            </IonSelect>
+          </IonButtons>
         </IonToolbar>
       </IonHeader>
       <IonContent color="light" className="sense-map-view ion-padding">
@@ -123,8 +145,9 @@ export const MapView: React.FunctionComponent<Props> = (
             <IonCol size="12" size-md="6">
               <IonCard className="map-panel">
                 <IonCardContent>
-                  {senseMap != null
+                  {senseMap != null && selectedLevel != null
                     ? <FloorPlan map={senseMap}
+                                 level={selectedLevel}
                                  onUpdate={onUpdate}/>
                     : null }
                 </IonCardContent>
