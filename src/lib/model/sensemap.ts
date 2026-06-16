@@ -427,6 +427,19 @@ export abstract class Segment extends Base.Entity {
     this._line = line;
   }
 
+  /**
+   * Returns the segment region that is on the other side of the one given.
+   */
+  oppositeTo(region: Region): UUID | null {
+    if (region.id == this.a) {
+      return this.b;
+    }
+    if (region.id == this.b) {
+      return this.a;
+    }
+    throw new Error(`${this} does not contain ${region}`);
+  }
+
   translate(x: number, y: number) {
     this._line = new Coordinate.Cartesian2DLine(
       new Coordinate.Cartesian2DPoint(
