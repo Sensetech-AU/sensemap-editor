@@ -12,12 +12,4 @@ import * as SenseMap from '../model/sense-map';
  */
 export interface LayoutService<T> {
 
-  /**
-   * Transforms a SenseMap into some other representation T.
-   *
-   * @returns a promise that will resolve to the converted map object
-   * @param input - map to be converted
-   */
-  layoutMap(input: SenseMap.Map): Promise<T>
-
 }

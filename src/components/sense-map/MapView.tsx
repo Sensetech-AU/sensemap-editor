@@ -102,7 +102,7 @@ export const MapView: React.FunctionComponent<Props> = ({
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [id]);
   function setName(name: string | null) {
     if (senseMap != null && deviceConfig != null) {
       senseMap.name = name;
@@ -144,7 +144,9 @@ export const MapView: React.FunctionComponent<Props> = ({
     }
     if (region != null && map != null && config != null) {
       const service = new DeviceMapLayout.DeviceMapService(config.dimensions);
-      setDeviceMap(await service.layoutMap(map));
+      setDeviceMap(
+        await service.layoutLevel(map, region as SenseMap.Level)
+      );
     }
     setSelectedRegion(region);
   }
