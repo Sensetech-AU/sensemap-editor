@@ -5,6 +5,7 @@
 
 import * as Base from './base';
 import * as Braille from '../braille';
+import * as Coordinate from './coordinate';
 import * as Json from '../json';
 import { logger } from '../logging';
 
@@ -37,9 +38,9 @@ import { logger } from '../logging';
  */
 export class Map extends Base.Entity {
 
-  readonly pinColumns: number;
-  readonly pinRows: number;
-  readonly pins: boolean[];
+  public readonly pinColumns: number;
+  public readonly pinRows: number;
+  public readonly pins: boolean[];
 
   constructor(name: string, pinColumns: number, pinRows: number) {
     super(name);
@@ -51,40 +52,53 @@ export class Map extends Base.Entity {
   /**
    * Determines if this map is large enough to show a label.
    */
-  get canLabel() {
+  public get canLabel() {
     return (this.pinColumns >= 6 && this.pinRows >= 3);
+  }
+
+  /**
+   * Determines if this map's name is non-trivial.
+   */
+  public get hasLabel() {
+    return (this.name != null && this.name.length > 0);
+  }
+
+  /**
+   * Return the number of rows consumed by the label.
+   */
+  public get labelRows() {
+    return this.hasLabel ? 4 : 0;
+  }
+
+  public clear() {
+    this.pins.fill(false);
   }
 
   /**
    * Clears the label area and draws the label, if the map is large enough
    */
-  updateLabel() {
+  public drawLabel() {
     if (this.canLabel) {
       // clear the area fully first
       for (let x = 0; x < this.pinColumns; x++) {
-        for (let y = 0; y < 4; y++) {
-          this.setPin(x, y, false);
+        for (let y = 0; y < this.labelRows; y++) {
+          this._setPin(x, y, false);
         }
       }
 
       // write a logo marker
-      this.setPin(0, 1, true);
-      this.setPin(1, 1, true);
-      this.setPin(2, 1, true);
+      this._setPin(0, 1, true);
+      this._setPin(1, 1, true);
+      this._setPin(2, 1, true);
 
       // translate name to braille and display at the top of the map
       const name = this.name || '';
       let count = 0;
-      let x  = 4;
+      let x  = this.labelRows;
       let y  = 0;
       for (const cell of Braille.englishToBraille(name.toLocaleLowerCase())) {
         try {
-          this.setPin(x, y, cell.dots[0]);
-          this.setPin(x, y + 1, cell.dots[1]);
-          this.setPin(x, y + 2, cell.dots[2]);
-          this.setPin(x + 1, y, cell.dots[3]);
-          this.setPin(x + 1, y + 1, cell.dots[4]);
-          this.setPin(x + 1, y + 2, cell.dots[5]);
+          this.drawCell(cell, new Coordinate.Cartesian2DPoint(x, y));
         } catch (e) {
           if (e instanceof RangeError) {
             logger.warn(
@@ -102,21 +116,112 @@ export class Map extends Base.Entity {
   }
 
   /**
+   * Draws a Braille cell
+   *
+   * @param cell - cell to be drawn
+   * @param at - location of the point closest to the origin to draw
+   * the first cell dot
+   * @throws {RangeError} if any of the cells dots are drawn out of bounds
+   */
+  public drawCell(cell: Braille.BrailleCell,
+                  at: Coordinate.Cartesian2DPoint) {
+    logger.debug(`${this}.drawCell(${cell}, ${at})`);
+    const x1 = at.x;
+    const x2 = at.x + 1;
+    const y = at.y;
+    this._setPin(x1, y, cell.dots[0]);
+    this._setPin(x1, y + 1, cell.dots[1]);
+    this._setPin(x1, y + 2, cell.dots[2]);
+    this._setPin(x2, y, cell.dots[3]);
+    this._setPin(x2, y + 1, cell.dots[4]);
+    this._setPin(x2, y + 2, cell.dots[5]);
+  }
+
+  /**
+   * Set a specific point, raised or lowered.
+   *
+   * @param line - line to be drawn
+   * @throws {RangeError} if the given coordinate are out of bounds
+   */
+  public drawPoint(point: Coordinate.Cartesian2DPoint, state: boolean) {
+    logger.debug(`${this}.drawPoint(${point}, ${state})`);
+    this._setPin(point.x, point.y, state);
+  }
+
+
+    /**
+   * Draws a line of pins, raised or lowered.
+   *
+   * @param line - line to be drawn
+   * @throws {RangeError} if the given coordinate are out of bounds
+   */
+  public drawLine(line: Coordinate.Cartesian2DLine, state: boolean) {
+    logger.debug(`${this}.drawLine(${line}, ${state})`);
+    // https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm
+    let aX = line.a.x;
+    let aY = line.a.y + this.labelRows;
+    const bX = line.b.x;
+    const bY = line.b.y + this.labelRows;
+    const dX = Math.abs(bX - aX);
+    const sX = aX < bX ? 1 : -1;
+    const dY = -Math.abs(bY - aY);
+    const sY = aY < bY ? 1 : -1;
+    let error = dX + dY;
+
+    while (true) {
+      this._setPin(aX, aY, state);
+      let e2 = 2 * error;
+      if (e2 >= dY) {
+        if (aX == bX) {
+          break;
+        }
+        error = error + dY;
+        aX+= sX;
+      }
+      if (e2 <= dX) {
+        if (aY == bY) {
+          break;
+        }
+        error += dX;
+        aY += sY;
+      }
+    }
+  }
+
+  /**
+   * Draws a line of pins, raised or lowered.
+   *
+   * @param line - line to be drawn
+   * @throws {RangeError} if the given coordinate are out of bounds
+   */
+  public drawRectangle(rectangle: Coordinate.Cartesian2DRectangle, state: boolean) {
+    logger.debug(`${this}.drawRectangle(${rectangle}, ${state})`);
+    const p1 = rectangle.origin;
+    const p4 = rectangle.opposite;
+    const p2 = new Coordinate.Cartesian2DPoint(p1.x, p4.y);
+    const p3 = new Coordinate.Cartesian2DPoint(p4.x, p1.y);
+    this.drawLine(new Coordinate.Cartesian2DLine(p1, p2), state);
+    this.drawLine(new Coordinate.Cartesian2DLine(p1, p3), state);
+    this.drawLine(new Coordinate.Cartesian2DLine(p2, p4), state);
+    this.drawLine(new Coordinate.Cartesian2DLine(p3, p4), state);
+  }
+
+  public toString(): string {
+    return `${this.constructor.name}(name: ${this.name})`;
+  }
+
+  /**
    * Sets the value of a pin by its (x, y) coordinate.
    *
    * @throws {RangeError} if the given coordinate are out of bounds
    */
-  setPin(x: number, y: number, value: boolean) {
+  _setPin(x: number, y: number, value: boolean) {
     if (x < 0 || y < 0 || x >= this.pinColumns || y >= this.pinRows) {
       throw new RangeError(
         `Location (${x}, ${y}) is outside device bounds (${this.pinColumns}, ${this.pinRows})`
       );
     }
     this.pins[x + (y * this.pinColumns)] = value;
-  }
-
-  toString(): string {
-    return `${this.constructor.name}(name: ${this.name})`;
   }
 
 }

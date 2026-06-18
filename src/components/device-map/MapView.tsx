@@ -60,7 +60,7 @@ export const MapView: React.FunctionComponent<Props> = (
   function setName(name: string | null) {
     if (map != null) {
       map.name = name;
-      map.updateLabel();
+      map.drawLabel();
       onUpdate(map);
     }
   }

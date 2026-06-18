@@ -79,7 +79,7 @@ export const MapView: React.FunctionComponent<Props> = (
             DeviceMap.DefaultDimensions.pinRows
         );
         if (deviceMap.canLabel) {
-          deviceMap.updateLabel();
+          deviceMap.drawLabel();
         }
         setSenseMap(senseMap);
         setSelectedLevel(senseMap.levels[0]);
@@ -102,7 +102,7 @@ export const MapView: React.FunctionComponent<Props> = (
         DeviceMap.DefaultDimensions.pinRows
       );
       if (deviceMap.canLabel) {
-        deviceMap.updateLabel();
+        deviceMap.drawLabel();
       }
 
       onUpdate(senseMap);
