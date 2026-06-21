@@ -33,9 +33,8 @@ export class DeviceMapService implements Service.LayoutService<DeviceMap.Map>  {
    */
   public async layoutLevel(source: SenseMap.Map,
                            input: SenseMap.Level): Promise<DeviceMap.Map> {
-    const output = new DeviceMap.Map(
-      input.name || '', this.dimensions
-    );
+    const name = (source.levels[0] === input ? source.name : input.name) || '';
+    const output = new DeviceMap.Map(name || '', this.dimensions);
     if (output.canLabel) {
       output.drawLabel();
     }
