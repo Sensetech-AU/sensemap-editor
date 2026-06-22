@@ -9,6 +9,7 @@ import * as Context from '../../context';
 import * as Coordinate from '../../lib/model/coordinate';
 import * as Connection from '../../lib/connection';
 import * as DeviceMap from '../../lib/model/device-map';
+import * as DeviceMapService from '../../lib/layout/device-map-service';
 import { logger } from '../../lib/logging';
 
 import {
@@ -33,6 +34,7 @@ export const Simulator: React.FunctionComponent<Props> = (
   { map, onUpdate }: Props
 ) => {
   const isReadonly = (onUpdate === undefined);
+  const isColoured = map instanceof DeviceMapService.ColouredMap;
   const [paintState, setPaintState] = React.useState<State | null>(
     null
   );
@@ -126,13 +128,18 @@ export const Simulator: React.FunctionComponent<Props> = (
   let x = 0;
   let y = 0;
   const hasLabel = map.canLabel;
-  const pinComponents = map.pins.map(pin => {
+  const pinComponents = map.pins.map((pinUp, index) => {
     const isEditable = !isReadonly && (y >= 4 || !hasLabel);
+    const colour =
+      pinUp && isColoured
+      ? (map as DeviceMapService.ColouredMap).pinColours[index]
+      : undefined;
     const pinComponent = (
       <Pin key={`${x},${y}`}
            x={x} y={y}
+           state={pinUp ? State.Up : State.Down}
            isEditable={ isEditable }
-           state={pin ? State.Up : State.Down}
+           colour={colour}
            onStartPainting={isEditable ? startPainting : undefined}
            onPaint={isEditable ? paint : undefined}/>
     );
