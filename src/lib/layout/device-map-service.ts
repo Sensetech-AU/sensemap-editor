@@ -34,7 +34,7 @@ export class LayoutService implements Service.LayoutService<DeviceMap.Map>  {
   public async layoutRegion(source: SenseMap.Map,
                             input: SenseMap.Region): Promise<DeviceMap.Map> {
     const name = (source.levels[0] === input ? source.name : input.name) || '';
-    const output = new DeviceMap.Map(name || '', this.dimensions);
+    const output = new ColouredMap(name || '', this.dimensions);
     if (output.canLabel) {
       output.drawLabel();
     }
@@ -60,6 +60,60 @@ export class LayoutService implements Service.LayoutService<DeviceMap.Map>  {
 
 }
 
+
+/**
+ * A DeviceMap that supports colouring pins for debugging.
+ *
+ * By default, the value of `ColouredMap.defaultColour` will be used
+ * for drawing operations. To change the colour of the next operation,
+ * set the `nextColour` property. It will be reset to the default at
+ * the end of the operation.
+ */
+export class ColouredMap extends DeviceMap.Map {
+
+  public static readonly defaultColour = 'black';
+
+  public nextColour: string = ColouredMap.defaultColour;
+  public readonly pinColours: string[];
+
+  constructor(name: string, dimensions: DeviceMap.DeviceDimensions) {
+    super(name, dimensions);
+    this.pinColours = new Array(
+      dimensions.pinColumns * dimensions.pinRows
+    ).fill(this.nextColour);
+  }
+
+  public drawLabel() {
+    super.drawLabel();
+    this.nextColour = ColouredMap.defaultColour;
+  }
+
+  public drawCell(cell: Braille.BrailleCell,
+                  at: Coordinate.Cartesian2DPoint) {
+    super.drawCell(cell, at);
+    this.nextColour = ColouredMap.defaultColour;
+  }
+
+  public drawPoint(point: Coordinate.Cartesian2DPoint, state: boolean) {
+    super.drawPoint(point, state);
+    this.nextColour = ColouredMap.defaultColour;
+  }
+
+  public drawLine(line: Coordinate.Cartesian2DLine, state: boolean) {
+    super.drawLine(line, state);
+    this.nextColour = ColouredMap.defaultColour;
+  }
+
+  public drawRectangle(rectangle: Coordinate.Cartesian2DRectangle, state: boolean) {
+    super.drawRectangle(rectangle, state);
+    this.nextColour = ColouredMap.defaultColour;
+  }
+
+  public _setPin(x: number, y: number, value: boolean) {
+    super._setPin(x, y, value);
+    this.pinColours[x + (y * this.pinColumns)] = this.nextColour;
+  }
+}
 
 /**
  * Base class laying out components of a DeviceMap using Kiwi.
@@ -160,7 +214,7 @@ class LayoutContext {
   /**
    * Output DeviceMap being laid out.
    */
-  public readonly device: DeviceMap.Map;
+  public readonly device: ColouredMap;
 
   /**
    * Output DeviceMap's bounds.
@@ -197,7 +251,7 @@ class LayoutContext {
   constructor(solver: kiwi.Solver,
               map: SenseMap.Map,
               region: SenseMap.Region,
-              device: DeviceMap.Map) {
+              device: ColouredMap) {
     this.solver = solver;
     this.map = map;
     this.region = region;
@@ -355,7 +409,7 @@ class RegionLayout extends RectangleLayout {
   constructor(solver: kiwi.Solver,
               map: SenseMap.Map,
               region: SenseMap.Region,
-              device: DeviceMap.Map) {
+              device: ColouredMap) {
     super(new LayoutContext(solver, map, region, device));
     this.context.deviceBounds = this;
 
