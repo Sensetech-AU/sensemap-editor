@@ -16,7 +16,6 @@ export const borderPadding = pinSpacing * 2;
 
 export enum State {
   Down = 'down',
-  Intermediate = 'intr',
   Up = 'up'
 };
 
@@ -45,8 +44,6 @@ export const Pin: React.FunctionComponent<Props> = ({
     switch (state) {
       case State.Down:
         return State.Up;
-      case State.Intermediate:
-        return State.Down;
       case State.Up:
         return State.Down;
     }
