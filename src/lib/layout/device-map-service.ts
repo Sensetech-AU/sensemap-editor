@@ -13,7 +13,7 @@ import * as Service from './layout-service';
 import { logger } from '../logging';
 
 
-export class DeviceMapService implements Service.LayoutService<DeviceMap.Map>  {
+export class LayoutService implements Service.LayoutService<DeviceMap.Map>  {
 
 
   public readonly dimensions: DeviceMap.DeviceDimensions;
