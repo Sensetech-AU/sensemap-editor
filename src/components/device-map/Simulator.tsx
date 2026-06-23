@@ -5,6 +5,7 @@
 
 import React from 'react';
 
+import * as Coordinate from '../../lib/model/coordinate';
 import * as Model from '../../lib/model/devicemap';
 
 import './Simulator.css';
@@ -30,15 +31,16 @@ export const Simulator: React.FunctionComponent<Props> = (
   }
 
   function startPainting(x: number, y: number, state: State) {
+    const point = new Coordinate.Cartesian2DPoint(x, y);
     switch (state) {
       case State.Down:
-        map.setPin(x, y, false);
+        map.drawPoint(point, false);
         break;
       case State.Intermediate:
-        map.setPin(x, y, false);
+        map.drawPoint(point, false);
         break;
       case State.Up:
-        map.setPin(x, y, true);
+        map.drawPoint(point, true);
         break;
     }
     setPaintState(state);
@@ -49,15 +51,16 @@ export const Simulator: React.FunctionComponent<Props> = (
 
   function paint(x: number, y: number) {
     if (paintState != null) {
+      const point = new Coordinate.Cartesian2DPoint(x, y);
       switch (paintState) {
         case State.Down:
-          map.setPin(x, y, false);
+          map.drawPoint(point, false);
           break;
         case State.Intermediate:
-          map.setPin(x, y, false);
+          map.drawPoint(point, false);
           break;
         case State.Up:
-          map.setPin(x, y, true);
+          map.drawPoint(point, true);
           break;
       }
       if (onUpdate) {
