@@ -96,6 +96,117 @@ describe('Cartesian2DLine', () => {
     expect(bounds.height).toEqual(600);
   });
 
+  test('boundsOf2', () => {
+    const bounds = model.Cartesian2DLine.boundsOf(
+      [
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1443, -2457),
+          new model.Cartesian2DPoint(1443, -3198)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1443, -3198),
+          new model.Cartesian2DPoint(1768, -3198)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1768, -3198),
+          new model.Cartesian2DPoint(1768, -3264)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1768, -3264),
+          new model.Cartesian2DPoint(1942, -3264)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1942, -3264),
+          new model.Cartesian2DPoint(2233, -3264)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2233, -3264),
+          new model.Cartesian2DPoint(2233, -2615)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2233, -2615),
+          new model.Cartesian2DPoint(2067, -2615)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2067, -2615),
+          new model.Cartesian2DPoint(2067, -2457)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2067, -2457),
+          new model.Cartesian2DPoint(1914, -2457)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1914, -2457),
+          new model.Cartesian2DPoint(1443, -2457)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1443, -3198),
+          new model.Cartesian2DPoint(1443, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1443, -3574),
+          new model.Cartesian2DPoint(1509, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1509, -3574),
+          new model.Cartesian2DPoint(1768, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1768, -3574),
+          new model.Cartesian2DPoint(1942, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1942, -3574),
+          new model.Cartesian2DPoint(1942, -3419)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1942, -3419),
+          new model.Cartesian2DPoint(1942, -3302)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1942, -3302),
+          new model.Cartesian2DPoint(1942, -3264)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1942, -3264),
+          new model.Cartesian2DPoint(1942, -3302)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1942, -3419),
+          new model.Cartesian2DPoint(1942, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1942, -3574),
+          new model.Cartesian2DPoint(1969, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(1969, -3574),
+          new model.Cartesian2DPoint(2081, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2081, -3574),
+          new model.Cartesian2DPoint(2178, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2178, -3574),
+          new model.Cartesian2DPoint(2233, -3574)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2233, -3574),
+          new model.Cartesian2DPoint(2233, -3264)
+        ),
+        new model.Cartesian2DLine(
+          new model.Cartesian2DPoint(2233, -3264),
+          new model.Cartesian2DPoint(1942, -3264)
+        )
+      ]
+    );
+    expect(bounds.origin.x).toEqual(1443);
+    expect(bounds.origin.y).toEqual(-3574);
+    expect(bounds.width).toEqual(790);
+    expect(bounds.height).toEqual(1117);
+  });
+
   test('angleFromHorizontal', () => {
     expect(
       new model.Cartesian2DLine(
@@ -230,6 +341,19 @@ describe('Cartesian2DRectangle', () => {
     expect(rect.height).toEqual(3);
   });
 
+  test('opposite', () => {
+    expect(
+      new model.Cartesian2DRectangle(
+        new model.Cartesian2DPoint( 10, -20 ), 300, 400
+      ).opposite
+    ).toEqual(new model.Cartesian2DPoint(310, 380));
+    expect(
+      new model.Cartesian2DRectangle(
+        new model.Cartesian2DPoint( -100, 200 ), 30, 40
+      ).opposite
+    ).toEqual(new model.Cartesian2DPoint(-70, 240));
+  });
+
   test('boundsOf', () => {
     const bounds = model.Cartesian2DRectangle.boundsOf(
       [
@@ -243,8 +367,8 @@ describe('Cartesian2DRectangle', () => {
     );
     expect(bounds.origin.x).toEqual(-100);
     expect(bounds.origin.y).toEqual(-20);
-    expect(bounds.width).toEqual(400);
-    expect(bounds.height).toEqual(420);
+    expect(bounds.width).toEqual(410);
+    expect(bounds.height).toEqual(400);
   });
 
   test('equals', () => {

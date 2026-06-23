@@ -221,18 +221,18 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .wallTo(2615, 2233)
     .wallTo(2615, 2067)
     .passageTo(2457, 2067, stairs, 'Stairs Up', PassageLevel.DIFFERENT)
-    .passageTo(2457,1914, null, 'Front Door')
+    .passageTo(2457, 1914, null, 'Front Door')
     .windowTo(2457, 1443)
     .close();
 
   kitchen
-    .startAt(3198,1443)
-    .wallTo(3574,1443)
-    .wallTo(3574,1509)
-    .windowTo(3574,1768)
+    .startAt(3198, 1443)
+    .wallTo(3574, 1443)
+    .wallTo(3574, 1509)
+    .windowTo(3574, 1768)
     .wallTo(3574, 1942)
-    .wallTo(3419,1942)
-    .passageTo(3302,1942, laundry)
+    .wallTo(3419, 1942)
+    .passageTo(3302, 1942, laundry)
     .wallTo(3264, 1942)
     .passageTo(3264, 1768, living)
     .passageTo(3198, 1768, living)
@@ -240,16 +240,16 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .close();
 
   laundry
-    .startAt(3264,1942)
+    .startAt(3264, 1942)
     .wallTo(3302, 1942, kitchen)
-    .passageTo(3419,1942, kitchen)
-    .wallTo(3574,1942, kitchen)
-    .wallTo(3574,1969)
-    .passageTo(3574,2081, null, 'Back Door')
-    .windowTo(3574,2178)
-    .wallTo(3574,2233)
-    .wallTo(3264,2233)
-    .wallTo(3264,1942, living)
+    .passageTo(3419, 1942, kitchen)
+    .wallTo(3574, 1942, kitchen)
+    .wallTo(3574, 1969)
+    .passageTo(3574, 2081, null, 'Back Door')
+    .windowTo(3574, 2178)
+    .wallTo(3574, 2233)
+    .wallTo(3264, 2233)
+    .wallTo(3264, 1942, living)
     .close()
 
   landing
@@ -269,14 +269,14 @@ export function buildStockSensemaps(): SenseMap.Map[] {
 
   bed
     .startAt(2600, 39)
-    .wallTo(3184 ,39)
+    .wallTo(3184, 39)
     .wallTo(3184, 492, landing)
     .wallTo(3184, 511, landing)
     .passageTo(3184, 641, landing)
     .wallTo(3184, 656, landing)
-    .wallTo(2600,656)
-    .wallTo(2600,609)
-    .windowTo(2600,89)
+    .wallTo(2600, 656)
+    .wallTo(2600, 609)
+    .windowTo(2600, 89)
     .wallTo(2600, 39)
     .close()
 
@@ -288,8 +288,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .wallTo(3719, 492)
     .wallTo(3398, 492, bathroom)
     .wallTo(3229, 492, landing)
-    .passageTo(3184,492, landing)
-    .wallTo(3184,492, landing)
+    .passageTo(3184, 492, landing)
+    .wallTo(3184, 492, landing)
     .wallTo(3184, 39, bed)
     .close()
 
@@ -311,7 +311,7 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .wallTo(3184, 656)
     .passageTo(3184, 831, landing, landing.region.name, PassageLevel.DIFFERENT)
     .wallTo(2600, 831)
-    .wallTo(2600,656)
+    .wallTo(2600, 656)
     .close()
 
 

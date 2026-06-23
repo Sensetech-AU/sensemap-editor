@@ -3,10 +3,11 @@
  * All rights reserved.
  */
 
+import * as geometric from 'geometric';
+
 import * as Base from './base';
 import * as Coordinate from './coordinate';
 import * as Json from '../json';
-import * as geometric from 'geometric';
 import { logger } from '../logging';
 import { UUID } from '../uuid';
 
@@ -74,6 +75,15 @@ export class Map extends Base.Entity {
   private _geocodedLocation: Coordinate.Geographic | null = null;
 
   /**
+   * The bounds of the map, as defined by its levels.
+   */
+  get bounds(): Coordinate.Cartesian2DRectangle {
+    return Coordinate.Cartesian2DRectangle.boundsOf(
+      this._levels.map(l => l.bounds)
+    );
+  }
+
+  /**
    * Returns the size of one pip, absolute or estimated.
    *
    * If not null, this value is the physical scale in meters such that
@@ -117,10 +127,14 @@ export class Map extends Base.Entity {
    * to the one being appended
    */
   appendLevelAbove(append: Level, via: Threshold): boolean {
+    logger.debug(`${this}: appending ${append} via ${via}`);
     if (this._levels.includes(append)) {
       throw new Error(`Level ${append} already exists in map`);
     }
     const top = this._levels[this._levels.length - 1];
+
+    logger.trace(`Top level bounds: ${top.bounds}`);
+    logger.trace(`New level bounds: ${append.bounds}`);
 
     // Different levels may be in a different coordinate space, so
     // work out where they connect using `via` and translate the
@@ -153,6 +167,8 @@ export class Map extends Base.Entity {
 
     const viaPassageToTop = externalPassageTo(top);
     const viaPassageToNew = externalPassageTo(append);
+    logger.trace(`viaPassageToTop: ${viaPassageToTop}`);
+    logger.trace(`viaPassageToNew: ${viaPassageToNew}`);
     if (viaPassageToTop == viaPassageToNew) {
       throw new Error(
         `External passage to top and new cannot be the same: ${viaPassageToNew}`
@@ -172,6 +188,8 @@ export class Map extends Base.Entity {
 
     const topPassageToVia = externalPassageFrom(top);
     const newPassageToVia = externalPassageFrom(append);
+    logger.trace(`topPassageToVia: ${topPassageToVia}`);
+    logger.trace(`newPassageToVia: ${newPassageToVia}`);
 
     const passageAlignsWithTop = viaPassageToTop.line.equals(
       topPassageToVia.line
@@ -182,6 +200,7 @@ export class Map extends Base.Entity {
 
     let translated = false;
     if (passageAlignsWithTop != passageAlignsWithNew) {
+      logger.debug(`Translating ${append} when appending to map`);
       translated = true;
       // one of the passage sets does not align with the other, so
       // need to translate new level
@@ -194,10 +213,15 @@ export class Map extends Base.Entity {
         fixedLine = viaPassageToTop.line;
         translatedLine = topPassageToVia.line;
       }
-      append._translate(
-        fixedLine.bounds.origin.x - translatedLine.bounds.origin.x,
-        fixedLine.bounds.origin.y - translatedLine.bounds.origin.y
-      );
+      logger.trace(` -> Fixed line: ${fixedLine}, bounds: ${fixedLine.bounds}`);
+      logger.trace(` -> Translated line: ${translatedLine}, bounds: ${translatedLine.bounds}`);
+
+      const tX = translatedLine.bounds.origin.x - fixedLine.bounds.origin.x;
+      const tY = translatedLine.bounds.origin.y - fixedLine.bounds.origin.y;
+      append._translate(tX, tY);
+
+      logger.trace(`Top level bounds: ${top.bounds}`);
+      logger.trace(`New level bounds: ${append.bounds}`);
     } else if (!passageAlignsWithTop && !passageAlignsWithNew) {
       throw new Error(`${via} passages do not align with ${top} or ${append}`);
     } else {
@@ -220,7 +244,7 @@ export class Map extends Base.Entity {
    * Normalises data in the map.
    */
   normalise() {
-    // 1. Ensure usual device map orientation of the primary entrance being up
+    // Ensure usual device map orientation of the primary entrance being up
 
     const primaryEntrance = this.primaryLevel.primaryEntrance;
     const entranceRoom = this.primaryLevel.primaryRoom;
@@ -233,9 +257,19 @@ export class Map extends Base.Entity {
     const rotationAngle = roomToLeft ? 0 - entranceAngle : 180 - entranceAngle;
     this._rotate(rotationAngle);
 
-    // 2. Estimate length of a pip in meters
+    // Translate so that the map's bound's origin is (0, 0)
+    const bounds = this.bounds;
+    logger.debug(`${this}: rotated bounds: ${bounds}`);
+    for (const level of this._levels) {
+      logger.trace(`${level}: existing bounds: ${level.bounds}`);
+      level._translate(-bounds.origin.x, -bounds.origin.y);
+      logger.trace(`${level}: new bounds: ${level.bounds}`);
+    }
 
-    // 3. Other things
+    // Estimate length of a pip in meters
+    // XXX TODO
+
+    // Other things
   }
 
   _rotate(degrees: number) {
@@ -250,16 +284,21 @@ export class Map extends Base.Entity {
       for (const threshold of level.thresholds) {
         if (!rotatedThresholds.has(threshold)) {
           rotatedThresholds.add(threshold);
-          // Likewise, threshold segments may be shared with a level, only
-          // rotate those that are not
+          // Likewise, threshold segments may be shared with a level,
+          // only rotate those that do not have region opposite, since
+          // that should belong to a room
           for (const segement of threshold.segments) {
-            if (!level.segments.has(segement)) {
+            if (segement.oppositeTo(threshold) == null) {
               segement.rotate(degrees);
             }
           }
         }
       }
     }
+  }
+
+  toString(): string {
+    return `${this.constructor.name}(name: ${this.name})`;
   }
 
 }
@@ -420,6 +459,19 @@ export abstract class Segment extends Base.Entity {
     this.b = b?.id || null;
     this.connection = connection;
     this._line = line;
+  }
+
+  /**
+   * Returns the segment region that is on the other side of the one given.
+   */
+  oppositeTo(region: Region): UUID | null {
+    if (region.id == this.a) {
+      return this.b;
+    }
+    if (region.id == this.b) {
+      return this.a;
+    }
+    throw new Error(`${this} does not contain ${region}`);
   }
 
   translate(x: number, y: number) {
@@ -715,8 +767,6 @@ export class Room extends Region {
    * Returns a closed set of points contained by this segments in region.
    */
   points(): Coordinate.Cartesian2DPoint[] {
-    logger.info(() => `${this}: building closed points from segment lines`);
-
     // XXX this whole thing works, but is O(n^2) inefficient
 
     const lines = new Set(this._segments.entries().map(([s, ]) => s.line));

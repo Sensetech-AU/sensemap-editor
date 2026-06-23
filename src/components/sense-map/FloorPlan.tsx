@@ -5,15 +5,17 @@
 
 import React from 'react';
 
-import * as Model from '../../lib/model/sensemap';
+import * as SenseMap from '../../lib/model/sensemap';
 import { UUID } from '../../lib/uuid';
 
 import './FloorPlan.css';
+import { logger } from '../../lib/logging';
 
 
 interface Props {
-  map: Model.Map;
-  onUpdate: (map: Model.Map) => void;
+  map: SenseMap.Map;
+  level: SenseMap.Level;
+  onUpdate?: (map: SenseMap.Map) => void;
 }
 
 interface Params {
@@ -21,9 +23,8 @@ interface Params {
 }
 
 export const FloorPlan: React.FunctionComponent<Props> = (
-  { map, onUpdate }: Props
+  { map, level, onUpdate }: Props
 ) => {
-  const level = map.levels[0];
   const levelBounds = level.bounds;
   const levelPadding = 10;
   const levelViewBox = [
@@ -62,11 +63,12 @@ export const FloorPlan: React.FunctionComponent<Props> = (
 
   const segments = [...level.segments].map(
     segment => {
+      logger.debug(`Adding line for ${segment}`);
       const line = segment.line;
       const classNames = [
         'segment',
         segment.constructor.name.toLowerCase(),
-        segment.connection == Model.Segment.ConnectionType.EXTERNAL
+        segment.connection == SenseMap.Segment.ConnectionType.EXTERNAL
           ? 'external' : 'internal'
       ];
       return (
@@ -83,6 +85,7 @@ export const FloorPlan: React.FunctionComponent<Props> = (
 
   const rooms = [...level.rooms].map(
     room => {
+      logger.debug(`Adding polygon for ${room}`);
       const points = room.points().map(p => p.x + ',' + p.y).join(' ');
       const classNames = ['region', room.constructor.name.toLowerCase()];
       return (

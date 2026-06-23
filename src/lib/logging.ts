@@ -15,7 +15,7 @@ function logClosure(this: pino.Logger,
 }
 
 let config: pino.LoggerOptions | pino.DestinationStream = {
-  level: import.meta.env.PINO_LOG_LEVEL ?? 'info',
+  level: import.meta.env.PINO_LOG_LEVEL ?? 'debug',
   hooks: { logMethod: logClosure }
 };
 let stream: pino.DestinationStream | undefined = undefined;

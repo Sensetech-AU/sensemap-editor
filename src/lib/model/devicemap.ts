@@ -115,6 +115,10 @@ export class Map extends Base.Entity {
     this.pins[x + (y * this.pinColumns)] = value;
   }
 
+  toString(): string {
+    return `${this.constructor.name}(name: ${this.name})`;
+  }
+
 }
 
 
