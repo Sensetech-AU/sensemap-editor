@@ -6,11 +6,14 @@
 import React from 'react';
 
 import * as Coordinate from '../../lib/model/coordinate';
+import * as Connection from '../../lib/connection';
 import * as Model from '../../lib/model/devicemap';
+import * as App from '../../App';
 
 import './Simulator.css';
 
 import { Pin, State, pinRadius, pinSpacing, borderStroke, borderPadding } from './Pin';
+import { logger } from '../../lib/logging';
 
 
 type Props = {
@@ -24,6 +27,7 @@ export const Simulator: React.FunctionComponent<Props> = (
 ) => {
   const isReadonly = (onUpdate === undefined);
   const [paintState, setPaintState] = React.useState<State | null>(null);
+  const device = React.useContext<Connection.Device | null>(App.DeviceContext);
 
   const containerClassNames = [ "simulator-container" ];
   if (isReadonly) {
@@ -43,6 +47,7 @@ export const Simulator: React.FunctionComponent<Props> = (
         map.drawPoint(point, true);
         break;
     }
+    updateDevice(map);
     setPaintState(state);
     if (onUpdate) {
       onUpdate(map);
@@ -63,6 +68,7 @@ export const Simulator: React.FunctionComponent<Props> = (
           map.drawPoint(point, true);
           break;
       }
+      updateDevice(map);
       if (onUpdate) {
         onUpdate(map);
       }
@@ -71,6 +77,17 @@ export const Simulator: React.FunctionComponent<Props> = (
 
   function finishPaining() {
     setPaintState(null);
+  }
+
+  async function updateDevice(map: Model.Map): Promise<void> {
+    if (device != null && device.configuration.matches(map)) {
+      try {
+        await device.updateMap(map);
+      } catch (e) {
+        logger.error(`Failed to send map to device ${device}: ${e}`);
+        throw e;
+      }
+    }
   }
 
   const width = (
