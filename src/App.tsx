@@ -30,22 +30,40 @@ import '@ionic/react/css/palettes/dark.system.css';
 /* Theme variables */
 import './theme/variables.css';
 
+import * as Connection from './lib/connection';
 import * as DeviceMap from './lib/model/devicemap';
 import * as SenseMap from './lib/model/sensemap';
 import * as Storage from './lib/storage';
 
-import Home from './pages/Home';
+import { Home } from './pages/Home';
 import { DeviceMap as DeviceMapPage } from './pages/DeviceMap';
 import { SenseMap as SenseMapPage } from './pages/SenseMap';
+import { logger } from './lib/logging';
 
-
+// Call before any other React/Ionic code is executed
 setupIonicReact();
+
+declare global {
+  var serial: Serial | undefined;
+}
+
+export const DeviceContext = React.createContext<Connection.Device | null>(null);
 
 export const App: React.FunctionComponent = () => {
   const [senseMapStore, setSenseMapStore] =
     React.useState<Storage.Store<SenseMap.Map> | null>(null);
   const [deviceMapStore, setDeviceMapStore] =
     React.useState<Storage.Store<DeviceMap.Map> | null>(null);
+  const [connectionManager, setConnectionManager] =
+    React.useState<Connection.Manager | null>(
+      navigator.serial !== undefined
+        ? new Connection.Manager(navigator.serial)
+        : null
+    );
+  const [device, setDevice] =
+    React.useState<Connection.Device | null>(null);
+
+  logger.info(`Have Web Serial support: ${connectionManager != null}`);
 
   React.useEffect(() => {
     const store = new Storage.IndexDbStore<SenseMap.Map>(
@@ -56,6 +74,7 @@ export const App: React.FunctionComponent = () => {
 
     async function init() {
       if (!ignore && !store.isInitialised) {
+        logger.info(`Initialising SenseMap store`);
         await store.initialise(window.indexedDB);
       }
       if (!ignore) {
@@ -77,6 +96,7 @@ export const App: React.FunctionComponent = () => {
 
     async function init() {
       if (!ignore && !store.isInitialised) {
+        logger.info(`Initialising DeviceMap store`);
         await store.initialise(window.indexedDB);
       }
       if (!ignore) {
@@ -95,18 +115,26 @@ export const App: React.FunctionComponent = () => {
         <IonRouterOutlet>
           <Route exact path="/home">
             <Home senseMapStore={senseMapStore}
-                  deviceMapStore={deviceMapStore}/>
+                  deviceMapStore={deviceMapStore}
+                  connectionManager={connectionManager}
+                  onSetDevice={setDevice}/>
           </Route>
           <Route exact path="/">
             <Redirect to="/home" />
           </Route>
           <Route path="/sense-map">
             { senseMapStore != null &&
-              <SenseMapPage store={senseMapStore}/> }
+              <DeviceContext value={device}>
+                <SenseMapPage store={senseMapStore}/>
+              </DeviceContext>
+            }
           </Route>
           <Route path="/device-map">
             { deviceMapStore != null &&
-              <DeviceMapPage store={deviceMapStore}/> }
+              <DeviceContext value={device}>
+                <DeviceMapPage store={deviceMapStore}/>
+              </DeviceContext>
+            }
           </Route>
         </IonRouterOutlet>
       </IonReactRouter>
