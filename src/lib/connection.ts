@@ -40,6 +40,19 @@ export class Manager {
     );
 
     return [
+      new Device(
+        DeviceMap.MiniDimensions,
+        new SerialConnection(
+          port,
+          {
+            baudRate: 115200,
+            dataBits: 8,
+            parity: "none",
+            stopBits: 1,
+            flowControl: "none"
+          }
+        )
+      )
     ];
   }
 
@@ -188,3 +201,203 @@ abstract class BaseConnection implements Connection {
 
 }
 
+
+enum SerialMessageIds {
+  Acknowledge = 0x01,
+  NegativeAcknowledge = 0x02,
+  Update = 0x10,
+  Clear = 0x11,
+};
+
+/**
+ * Implementation of "Interface Control Document (ICD)
+ * 5x7 Braille Display UART Protocol" specification
+ */
+class SerialConnection extends BaseConnection {
+
+  static readonly Sync = 0x5a;
+  static readonly MessageIds = SerialMessageIds;
+
+  public get isOpen(): boolean {
+    return (
+      this.port.connected &&
+        this.port.readable != null &&
+        this.port.writable != null
+    );
+  }
+
+  readonly port: SerialPort;
+  readonly options: SerialOptions;
+
+  constructor(port: SerialPort,
+              options: SerialOptions) {
+    super(ConnectionType.USB);
+    this.port = port;
+    this.options = options;
+  }
+
+  override async open(): Promise<void> {
+    if (this.isOpen) {
+      throw new Error(`${this} is already connected to ${this.port}`);
+    }
+    await this.port.open(this.options);
+  }
+
+  override async update(map: DeviceMap.Map): Promise<void> {
+    if (!this.isOpen) {
+      throw new Error(`${this} is not connected`);
+    }
+
+    // XXX this won't work with the full-sized prototype, only the
+    // mini prototype.
+    const payload = new Uint8Array(map.pinRows);
+    for (let row = 0; row < map.pinRows; row++) {
+      // use unsigned right shift to convert acc into an unsigned int
+      let  acc = (0 >>> 0);
+      for (let col = 0; col < map.pinColumns; col++) {
+        // ditto here, then shift into the correct column
+        const pinBit = (
+          ((map.pins[(row * map.pinColumns) + col]? 1 : 0) >>> 0) << col
+        );
+        acc |= pinBit;
+      }
+      payload[row] = acc;
+    }
+
+    await this.sendPacket(
+      SerialConnection.MessageIds.Update,
+      payload,
+    );
+  }
+
+  override async clear(): Promise<void> {
+    if (!this.isOpen) {
+      throw new Error(`${this} is not connected`);
+    }
+
+    await this.sendPacket(SerialConnection.MessageIds.Clear, new Uint8Array(0));
+  }
+
+  override async close(): Promise<void> {
+    if (!this.isOpen) {
+      throw new Error(`${this} is not connected`);
+    }
+    await this.port.close();
+  }
+
+  private async sendPacket(
+    command: SerialMessageIds,
+    payload: Uint8Array
+  ): Promise<void> {
+    const packet = new Uint8Array(4 + payload.length);
+    const checksum = new CheckSum();
+    packet[0] = SerialConnection.Sync;
+    packet[1] = checksum.acc(command);
+    packet[2] = checksum.acc(payload.length);
+    for (let i = 0; i < payload.length; i++) {
+      packet[3 + i] = checksum.acc(payload[i]);
+    }
+    packet[3 + payload.length] = checksum.value;
+
+    logger.debug(`Sending packet: ${[...packet].map(b => b.toString(16))}`);
+
+    let writer: WritableStreamDefaultWriter<Uint8Array> | undefined = undefined;
+    try {
+      writer = this.port.writable?.getWriter();
+      if (writer === undefined) {
+        throw new Error(`${this} is not writable`);
+      }
+      await writer.write(packet);
+    } finally {
+      if (writer !== undefined) {
+        writer.releaseLock();
+      }
+    }
+
+    const response = await this.receivePacket();
+    if (response[1] === SerialMessageIds.NegativeAcknowledge) {
+      throw new Error(`${this} command not acknowledged: ${command}`);
+    }
+    if (response[1] !== SerialMessageIds.Acknowledge) {
+      throw new Error(`${this} unexpected command response: ${response[1].toString(16)}`);
+    }
+  }
+
+  private async receivePacket(): Promise<Uint8Array> {
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined = undefined;
+    let sync: number | null = null;
+    let command: number | null = null;
+    let length: number | null = null;
+    let packet = new Uint8Array(0);
+
+    try {
+      reader = this.port.readable?.getReader();
+      if (reader === undefined) {
+        throw new Error(`${this} is not readable`);
+      }
+
+      let targetLength = 3;
+      while (packet.length < targetLength) {
+        const result = await reader.read();
+        if (result.done) {
+          throw new Error(`${this} reader was cancelled before reading command response`);
+        }
+
+        packet = Uint8Array.from([...packet, ...result.value]);
+        if (sync === null && packet.length > 1) {
+          sync = packet[0];
+          if (sync !== SerialConnection.Sync) {
+            throw new Error(
+              `${this} first byte received not SYNC (${SerialConnection.Sync}): ${sync}`
+            );
+          }
+        }
+        if (command === null && packet.length > 2) {
+          command = packet[1];
+        }
+        if (length === null && packet.length > 3) {
+          length = packet[2];
+          targetLength = 4 + length;
+        }
+      }
+    } finally {
+      if (reader !== undefined) {
+        reader.releaseLock();
+      }
+    }
+
+    logger.debug(`Packet received: ${[...packet].map(b => b.toString(16))}`);
+
+    const checksum = new CheckSum();
+    // don't include the received SYNC or CHKSUM in the checksum
+    for (let i = 1; i < packet.length - 1; i++) {
+      checksum.acc(packet[i]);
+    }
+
+    const packetChecksum = packet[packet.length - 1]
+    if (checksum.value !== packetChecksum) {
+      throw new Error(
+        `${this} expected checksum: ${checksum.value.toString(16)} received: ${packetChecksum.toString(16)}`
+      );
+    }
+
+    return packet;
+  }
+
+}
+
+
+class CheckSum {
+
+  get value() {
+    return this._value;
+  }
+  private _value = 0;
+
+  acc(update: number): number {
+    this._value = this._value ^ update;
+    return update;
+
+  }
+
+}
