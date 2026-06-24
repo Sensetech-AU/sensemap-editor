@@ -209,6 +209,11 @@ enum SerialMessageIds {
   Clear = 0x11,
 };
 
+enum QueueResult {
+  CONTINUE,
+  QUIT
+};
+
 /**
  * Implementation of "Interface Control Document (ICD)
  * 5x7 Braille Display UART Protocol" specification
@@ -228,6 +233,8 @@ class SerialConnection extends BaseConnection {
 
   readonly port: SerialPort;
   readonly options: SerialOptions;
+
+  private readonly sendQueue = new AsyncQueue<() => Promise<QueueResult>>(128);
 
   constructor(port: SerialPort,
               options: SerialOptions) {
@@ -267,7 +274,7 @@ class SerialConnection extends BaseConnection {
       payload[row] = acc;
     }
 
-    await this.sendPacket(
+    await this.queuePacket(
       SerialConnection.MessageIds.Update,
       payload,
     );
@@ -279,7 +286,10 @@ class SerialConnection extends BaseConnection {
       throw new Error(`${this} is not connected`);
     }
 
-    await this.sendPacket(SerialConnection.MessageIds.Clear, new Uint8Array(0));
+    await this.queuePacket(
+      SerialConnection.MessageIds.Clear,
+      new Uint8Array(0)
+    );
   }
 
   override async close(): Promise<void> {
@@ -287,10 +297,12 @@ class SerialConnection extends BaseConnection {
     if (!this.isOpen) {
       throw new Error(`${this} is not connected`);
     }
-    await this.port.close();
+    this.sendQueue.enqueue(
+      async () => { await this.port.close(); return QueueResult.QUIT }
+    );
   }
 
-  private async sendPacket(
+  private async queuePacket(
     command: SerialMessageIds,
     payload: Uint8Array
   ): Promise<void> {
@@ -304,8 +316,36 @@ class SerialConnection extends BaseConnection {
     }
     packet[3 + payload.length] = checksum.value;
 
-    logger.debug(`Sending packet: ${[...packet].map(b => b.toString(16))}`);
+    this.sendQueue.enqueue(
+      async () => { await this.sendPacket(packet); return QueueResult.CONTINUE; }
+    );
+  }
 
+  private async processSendQueue() {
+    logger.debug('Send queue is running');
+    let lastError: Error | null = null;
+    while (true) {
+      logger.trace('Send queue processing a job');
+      const job = await this.sendQueue.dequeue();
+      let result = QueueResult.CONTINUE;
+      try {
+        result = await job();
+      } catch(e) {
+        logger.error(`${this} error processing job: ${e}`);
+        lastError = e as Error;
+      }
+      if (result === QueueResult.QUIT) {
+        break;
+      }
+    }
+    logger.debug('Send queue is exiting');
+    if (lastError !== null) {
+      throw lastError;
+    }
+  }
+
+  private async sendPacket(packet: Uint8Array): Promise<void> {
+    logger.trace(`Sending packet: ${[...packet].map(b => b.toString(16))}`);
     let writer: WritableStreamDefaultWriter<Uint8Array> | undefined = undefined;
     try {
       writer = this.port.writable?.getWriter();
@@ -403,6 +443,61 @@ class CheckSum {
     this._value = this._value ^ update;
     return update;
 
+  }
+
+}
+
+
+// The following async classes are a cleaned up version of this SO
+// answer:
+// https://stackoverflow.com/questions/50382553/asynchronous-bounded-queue-in-js-ts-using-async-await
+// Would be good to find a more bullet-proof NPM dependency but none
+// that I can support blocking dequeue, which is critical for the
+// current implementation.
+
+class AsyncSemaphore {
+
+  private promises = Array<(value: any) => void>();
+
+  constructor(private permits: number) {}
+
+  signal() {
+    this.permits += 1;
+    if (this.promises.length > 0) {
+      this.promises.pop()!(this);
+    }
+  }
+
+  async wait() {
+    if (this.permits == 0 || this.promises.length > 0) {
+      await new Promise((r) => this.promises.unshift(r))
+    }
+    this.permits -= 1;
+  }
+
+}
+
+class AsyncQueue<T> {
+
+  private queue = Array<T>();
+  private waitingEnqueue: AsyncSemaphore;
+  private waitingDequeue: AsyncSemaphore;
+
+  constructor(readonly maxSize: number) {
+    this.waitingEnqueue = new AsyncSemaphore(0);
+    this.waitingDequeue = new AsyncSemaphore(maxSize);
+  }
+
+  async enqueue(x: T): Promise<void> {
+    await this.waitingDequeue.wait();
+    this.queue.unshift(x);
+    this.waitingEnqueue.signal();
+  }
+
+  async dequeue(): Promise<T> {
+    this.waitingDequeue.signal();
+    await this.waitingEnqueue.wait();
+    return this.queue.pop()!;
   }
 
 }
