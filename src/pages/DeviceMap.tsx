@@ -94,7 +94,8 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
            <MapList maps={mapList}
                     onOpen={showMap}
                     onNew={() => history.push("/device-map/add")}
-                    onDelete={deleteMaps}/>
+                    onDelete={deleteMaps}
+                    onBack={() => history.push("/")}/>
         </Route>
         <Route exact path={'/device-map/add'}>
           <AddMap onBack={() => history.goBack()}

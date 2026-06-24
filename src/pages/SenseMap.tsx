@@ -78,7 +78,8 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
            <MapList maps={mapList}
                     onOpen={showMap}
                     onNew={() => history.push("/sense-map/add")}
-                    onDelete={deleteMaps}/>
+                    onDelete={deleteMaps}
+                    onBack={() => history.push("/")}/>
         </Route>
         <Route exact path={'/sense-map/add'}>
           <AddMap onBack={() => history.goBack()}

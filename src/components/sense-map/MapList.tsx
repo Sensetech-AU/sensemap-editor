@@ -17,7 +17,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { addOutline, checkmarkDoneOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
+import { addOutline, arrowBackOutline, checkmarkDoneOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
 
 import * as Model from '../../lib/model/sensemap';
 
@@ -26,13 +26,15 @@ type Props = {
   onOpen: (map: Model.Map) => void;
   onNew: () => void;
   onDelete: (selected: Model.Map[]) => void;
+  onBack: () => void;
 }
 
 export const MapList: React.FunctionComponent<Props> = (
   { maps,
     onOpen,
     onNew,
-    onDelete
+    onDelete,
+    onBack
   }: Props
 ) => {
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
@@ -93,6 +95,11 @@ export const MapList: React.FunctionComponent<Props> = (
     <>
       <IonHeader>
         <IonToolbar>
+          <IonButtons slot="start">
+            <IonButton aria-label="Go back" onClick={() => onBack()}>
+              <IonIcon icon={arrowBackOutline}/>
+            </IonButton>
+          </IonButtons>
           <IonTitle color="primary">My Maps</IonTitle>
           <IonButtons slot="end">
             { isSelectionMode &&
