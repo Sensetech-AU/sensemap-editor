@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonSpinner, IonTitle, IonToolbar } from '@ionic/react';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonSelect, IonSelectOption, IonSpinner, IonTitle, IonToolbar } from '@ionic/react';
 import { Temporal } from 'temporal-polyfill-lite';
 
 import * as Connection from '../lib/connection';
@@ -34,6 +34,7 @@ export const Home: React.FunctionComponent<Props> = ({
   const [senseMapList, setSenseMapList] = React.useState<SenseMap.Map[]>([]);
   const [deviceMapList, setDeviceMapList] = React.useState<DeviceMap.Map[]>([]);
   const [device, setDevice] = React.useState<Connection.Device | null>(null);
+  const [deviceType, setDeviceType] = React.useState('device-mini');
   const [isDeviceConnnecting, setDeviceConnecting] = React.useState(false);
 
   React.useEffect(() => {
@@ -80,7 +81,13 @@ export const Home: React.FunctionComponent<Props> = ({
     setDeviceConnecting(true);
     try {
       if (connectionManager != null) {
-        const devices = await connectionManager.enumerateDevices();
+        let configuration = DeviceMap.DefaultDimensions;
+        if (deviceType == 'device-mini') {
+          configuration = DeviceMap.MiniDimensions;
+        }
+        const devices = await connectionManager.enumerateDevices(
+          configuration
+        );
         if (devices.length > 0) {
           const device = devices[0];
           logger.info(`Found device: ${device}`);
@@ -110,13 +117,23 @@ export const Home: React.FunctionComponent<Props> = ({
   if (connectionManager != null) {
     connectionButton = (device == null || !device.connection.isOpen)
       ? (
-        <IonButton fill="outline" onClick={() => connectToDevice()}>
-          Connect { isDeviceConnnecting ? <IonSpinner/> : null }
-        </IonButton>
+        <>
+          <IonSelect aria-label="Device type"
+                     value={deviceType}
+                     onIonChange={e => setDeviceType(e.detail.value)}>
+            <IonSelectOption value="device-full-size">Full prototype</IonSelectOption>
+            <IonSelectOption value="device-mini">Mini prototype</IonSelectOption>
+          </IonSelect>
+          <IonButton fill="outline" onClick={() => connectToDevice()}>
+            Connect { isDeviceConnnecting ? <IonSpinner/> : null }
+          </IonButton>
+        </>
       ) : (
-        <IonButton fill="solid" onClick={() => disconnectFromDevice()}>
-          Connected
-        </IonButton>
+        <>
+          <IonButton fill="solid" onClick={() => disconnectFromDevice()}>
+            Connected
+          </IonButton>
+        </>
       );
   }
 
