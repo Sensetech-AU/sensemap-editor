@@ -29,6 +29,13 @@ export const Simulator: React.FunctionComponent<Props> = (
   const [paintState, setPaintState] = React.useState<State | null>(null);
   const device = React.useContext<Connection.Device | null>(App.DeviceContext);
 
+  React.useEffect(() => {
+    updateDevice(map);
+    return () => {
+       clearDevice();
+    }
+  }, [device, map]);
+
   const containerClassNames = [ "simulator-container" ];
   if (isReadonly) {
     containerClassNames.push('read-only');
@@ -80,11 +87,24 @@ export const Simulator: React.FunctionComponent<Props> = (
   }
 
   async function updateDevice(map: Model.Map): Promise<void> {
-    if (device != null && device.configuration.matches(map)) {
+    const d = device;
+    if (d != null && d.configuration.matches(map)) {
       try {
-        await device.updateMap(map);
+        await d.updateMap(map);
       } catch (e) {
-        logger.error(`Failed to send map to device ${device}: ${e}`);
+        logger.error(`Failed to send map to device ${d}: ${e}`);
+        throw e;
+      }
+    }
+  }
+
+  async function clearDevice(): Promise<void> {
+    const d = device;
+    if (d != null) {
+      try {
+        await d.clear();
+      } catch (e) {
+        logger.error(`Failed to clear device ${d}: ${e}`);
         throw e;
       }
     }
