@@ -37,6 +37,13 @@ export const Simulator: React.FunctionComponent<Props> = (
   }, [device, map]);
 
   const containerClassNames = [ "simulator-container" ];
+  if (DeviceMap.DefaultDimensions.matches(map)) {
+    containerClassNames.push('standard-device');
+  } else if (DeviceMap.MiniDimensions.matches(map)) {
+    containerClassNames.push('mini-device');
+  } else {
+    containerClassNames.push('custom-device');
+  }
   if (isReadonly) {
     containerClassNames.push('read-only');
   }
