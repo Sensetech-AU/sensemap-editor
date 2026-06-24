@@ -29,7 +29,9 @@ export class Manager {
    * @returns a list of known Sensemap devices, either devices seen
    * previously and cached, or those currently connected
    */
-  async enumerateDevices(): Promise<Device[]> {
+  async enumerateDevices(
+    configuration: DeviceMap.DeviceDimensions
+  ): Promise<Device[]> {
     const port = await this.implementation.requestPort({
       // XXX Filter does not work with Chrome 149 or FF 152 on
       // Linux. May be Linux-specific? Needs testing on MacOS.
@@ -41,7 +43,7 @@ export class Manager {
 
     return [
       new Device(
-        DeviceMap.MiniDimensions,
+        configuration,
         new SerialConnection(
           port,
           {
