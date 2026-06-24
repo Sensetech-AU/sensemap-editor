@@ -237,13 +237,16 @@ class SerialConnection extends BaseConnection {
   }
 
   override async open(): Promise<void> {
+    logger.debug(`${this}.open()`);
     if (this.isOpen) {
       throw new Error(`${this} is already connected to ${this.port}`);
     }
     await this.port.open(this.options);
+    this.processSendQueue();
   }
 
   override async update(map: DeviceMap.Map): Promise<void> {
+    logger.debug(`${this}.update(${map})`);
     if (!this.isOpen) {
       throw new Error(`${this} is not connected`);
     }
@@ -271,6 +274,7 @@ class SerialConnection extends BaseConnection {
   }
 
   override async clear(): Promise<void> {
+    logger.debug(`${this}.clear()`);
     if (!this.isOpen) {
       throw new Error(`${this} is not connected`);
     }
@@ -279,6 +283,7 @@ class SerialConnection extends BaseConnection {
   }
 
   override async close(): Promise<void> {
+    logger.debug(`${this}.close()`);
     if (!this.isOpen) {
       throw new Error(`${this} is not connected`);
     }
@@ -316,10 +321,10 @@ class SerialConnection extends BaseConnection {
 
     const response = await this.receivePacket();
     if (response[1] === SerialMessageIds.NegativeAcknowledge) {
-      throw new Error(`${this} command not acknowledged: ${command}`);
+      throw new Error(`Command not acknowledged: ${packet[1]}`);
     }
     if (response[1] !== SerialMessageIds.Acknowledge) {
-      throw new Error(`${this} unexpected command response: ${response[1].toString(16)}`);
+      throw new Error(`Unexpected command response: ${response[1].toString(16)}`);
     }
   }
 
@@ -366,7 +371,7 @@ class SerialConnection extends BaseConnection {
       }
     }
 
-    logger.debug(`Packet received: ${[...packet].map(b => b.toString(16))}`);
+    logger.trace(`Received packet: ${[...packet].map(b => b.toString(16))}`);
 
     const checksum = new CheckSum();
     // don't include the received SYNC or CHKSUM in the checksum
