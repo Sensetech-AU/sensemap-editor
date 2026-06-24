@@ -7,19 +7,26 @@ import React from 'react';
 import {
   IonButton,
   IonButtons,
+  IonCard,
+  IonCardContent,
   IonCheckbox,
   IonContent,
   IonHeader,
   IonIcon,
   IonItem,
   IonLabel,
-  IonList,
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { addOutline, arrowBackOutline, checkmarkDoneOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
+import {
+  addOutline,
+  arrowBackOutline,
+  checkmarkOutline,
+  trashOutline
+} from 'ionicons/icons';
 
 import * as Model from '../../lib/model/sensemap';
+
 
 type Props = {
   maps: Model.Map[];
@@ -64,6 +71,7 @@ export const MapList: React.FunctionComponent<Props> = (
     ? (
       <IonItem button
                detail={true}
+               lines="none"
                onClick={() => onNew() }>
         <IonLabel>Create a map to get started</IonLabel>
       </IonItem>
@@ -75,6 +83,7 @@ export const MapList: React.FunctionComponent<Props> = (
         <IonItem key={map.id}
                  button
                  detail={!isSelectionMode}
+                 lines="none"
                  onClick={() => toggleSelection(map) }>
           { isSelectionMode &&
             <IonCheckbox slot="start"
@@ -100,7 +109,7 @@ export const MapList: React.FunctionComponent<Props> = (
               <IonIcon icon={arrowBackOutline}/>
             </IonButton>
           </IonButtons>
-          <IonTitle color="primary">My Maps</IonTitle>
+          <IonTitle color="primary">Sense Maps</IonTitle>
           <IonButtons slot="end">
             { isSelectionMode &&
             <IonButton aria-label="Deleted selected maps"
@@ -120,8 +129,12 @@ export const MapList: React.FunctionComponent<Props> = (
           </IonButtons>
         </IonToolbar>
       </IonHeader>
-      <IonContent>
-        <IonList inset>{ cards }</IonList>
+      <IonContent color="light" className="ion-padding">
+        <IonCard>
+          <IonCardContent>
+            { cards }
+          </IonCardContent>
+        </IonCard>
       </IonContent>
     </>
   );
