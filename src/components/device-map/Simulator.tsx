@@ -6,11 +6,14 @@
 import React from 'react';
 
 import * as Coordinate from '../../lib/model/coordinate';
+import * as Connection from '../../lib/connection';
 import * as Model from '../../lib/model/devicemap';
+import * as App from '../../App';
 
 import './Simulator.css';
 
 import { Pin, State, pinRadius, pinSpacing, borderStroke, borderPadding } from './Pin';
+import { logger } from '../../lib/logging';
 
 
 type Props = {
@@ -24,6 +27,14 @@ export const Simulator: React.FunctionComponent<Props> = (
 ) => {
   const isReadonly = (onUpdate === undefined);
   const [paintState, setPaintState] = React.useState<State | null>(null);
+  const device = React.useContext<Connection.Device | null>(App.DeviceContext);
+
+  React.useEffect(() => {
+    updateDevice(map);
+    return () => {
+       clearDevice();
+    }
+  }, [device, map]);
 
   const containerClassNames = [ "simulator-container" ];
   if (isReadonly) {
@@ -43,6 +54,7 @@ export const Simulator: React.FunctionComponent<Props> = (
         map.drawPoint(point, true);
         break;
     }
+    updateDevice(map);
     setPaintState(state);
     if (onUpdate) {
       onUpdate(map);
@@ -63,6 +75,7 @@ export const Simulator: React.FunctionComponent<Props> = (
           map.drawPoint(point, true);
           break;
       }
+      updateDevice(map);
       if (onUpdate) {
         onUpdate(map);
       }
@@ -71,6 +84,30 @@ export const Simulator: React.FunctionComponent<Props> = (
 
   function finishPaining() {
     setPaintState(null);
+  }
+
+  async function updateDevice(map: Model.Map): Promise<void> {
+    const d = device;
+    if (d != null && d.configuration.matches(map)) {
+      try {
+        await d.updateMap(map);
+      } catch (e) {
+        logger.error(`Failed to send map to device ${d}: ${e}`);
+        throw e;
+      }
+    }
+  }
+
+  async function clearDevice(): Promise<void> {
+    const d = device;
+    if (d != null) {
+      try {
+        await d.clear();
+      } catch (e) {
+        logger.error(`Failed to clear device ${d}: ${e}`);
+        throw e;
+      }
+    }
   }
 
   const width = (

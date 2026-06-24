@@ -246,6 +246,10 @@ export class DeviceDimensions {
     );
   }
 
+  public toString(): string {
+    return `${this.constructor.name}(pinColumns: ${this.pinColumns}, pinRows: ${this.pinRows})`;
+  }
+
 }
 
 export const DefaultDimensions = new DeviceDimensions(24, 38);
