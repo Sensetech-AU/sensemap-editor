@@ -8,6 +8,12 @@ div.simulator-container {
   border: 0;
   padding: 0;
 
+  &.mini-device {
+    max-width: 300px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
   *,
   *::after,
   *::before {
