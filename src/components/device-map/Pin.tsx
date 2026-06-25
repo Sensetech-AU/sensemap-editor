@@ -31,11 +31,14 @@ type Props = {
 }
 
 
-export const Pin: React.FunctionComponent<Props> = (
-  { x, y, state, isEditable, onMouseDown, onMouseEnter }: Props
-) => {
-  const isReadonly = (onMouseDown === undefined || onMouseEnter === undefined);
-
+export const Pin: React.FunctionComponent<Props> = ({
+  x,
+  y,
+  state,
+  isEditable,
+  onMouseDown,
+  onMouseEnter
+}: Props) => {
   function flip(): State {
     switch (state) {
       case State.Down:
@@ -51,13 +54,21 @@ export const Pin: React.FunctionComponent<Props> = (
   if (!isEditable) {
     classes.push('read-only');
   }
+
+  const borderSpace = borderStroke + borderPadding;
+  const pinOffset = pinRadius + pinRadius + pinSpacing;
+  const cx = borderSpace + pinSpacing + (x * pinOffset);
+  const cy = borderSpace + pinSpacing + (y * pinOffset);
   return (
-    <circle
-            cx={borderStroke + borderPadding  + pinRadius + (x * (pinRadius + pinRadius + pinSpacing))}
-            cy={borderStroke + borderPadding  + pinRadius + (y * (pinRadius + pinRadius + pinSpacing))}
+    <circle cx={cx}
+            cy={cy}
             r={pinRadius}
             className={classes.join(' ')}
-            onMouseDown={onMouseDown ? () => onMouseDown(x, y, flip()) : undefined}
-            onMouseEnter={onMouseEnter ? () => onMouseEnter(x, y) : undefined}/>
+            onMouseDown={
+              onMouseDown ? () => onMouseDown(x, y, flip()) : undefined
+            }
+            onMouseEnter={
+              onMouseEnter ? () => onMouseEnter(x, y) : undefined
+            }/>
   );
 };
