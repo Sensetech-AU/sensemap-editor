@@ -43,19 +43,19 @@ export const Simulator: React.FunctionComponent<Props> = (
     }
   }, [device, map]);
 
-  const containerClassNames = [ "simulator-container" ];
+  const classNames = [ "simulator-device" ];
   if (DeviceMap.DefaultDimensions.matches(map)) {
-    containerClassNames.push('standard-device');
+    classNames.push('standard-device');
   } else if (DeviceMap.MiniDimensions.matches(map)) {
-    containerClassNames.push('mini-device');
+    classNames.push('mini-device');
   } else {
-    containerClassNames.push('custom-device');
+    classNames.push('custom-device');
   }
   if (paintState != null) {
-    containerClassNames.push('painting');
+    classNames.push('painting');
   }
   if (isReadonly) {
-    containerClassNames.push('read-only');
+    classNames.push('read-only');
   }
 
   function startPainting(x: number, y: number, state: State) {
@@ -153,19 +153,17 @@ export const Simulator: React.FunctionComponent<Props> = (
   }
 
   return (
-    <div className={containerClassNames.join(' ')}>
-      <svg className="simulator-device"
-           viewBox={viewBox}
-           onPointerUp={onPointerFinish}
-           onPointerLeave={onPointerFinish}
-           onPointerCancel={onPointerFinish}
-           // prevent FF context menu from appearing on touch screens
-           onContextMenu={(e) => { if (!isReadonly) { e.preventDefault(); }}}>
-        <rect x={borderStroke / 2} y={borderStroke / 2}
-              width={width - borderStroke} height={height - borderStroke}
-              rx={borderStroke * 2} ry={borderStroke * 2}/>
-        { pinComponents }
-      </svg>
-    </div>
+    <svg className={classNames.join(' ')}
+         viewBox={viewBox}
+         onPointerUp={onPointerFinish}
+         onPointerLeave={onPointerFinish}
+         onPointerCancel={onPointerFinish}
+         // prevent FF context menu from appearing on touch screens
+         onContextMenu={(e) => { if (!isReadonly) { e.preventDefault(); }}}>
+      <rect x={borderStroke / 2} y={borderStroke / 2}
+            width={width - borderStroke} height={height - borderStroke}
+            rx={borderStroke * 2} ry={borderStroke * 2}/>
+      { pinComponents }
+    </svg>
   );
 };

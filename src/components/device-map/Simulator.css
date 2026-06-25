@@ -3,15 +3,13 @@
  * All rights reserved.
  */
 
-div.simulator-container {
+svg.simulator-device {
   margin: 0;
   border: 0;
   padding: 0;
 
   &.mini-device {
     max-width: 300px;
-    margin-left: auto;
-    margin-right: auto;
   }
 
   *,
@@ -23,7 +21,7 @@ div.simulator-container {
     cursor: default;
   }
 
-  .simulator-device rect {
+  rect {
     stroke: #C2C6D7;
     stroke-width: 1px;
     fill: none;

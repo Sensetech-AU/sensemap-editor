@@ -5,13 +5,4 @@
 
 .device-map-page {
 
-  .simulator-container {
-    display:flex;
-    max-height: min(calc(100vh - 150px), 1000px);
-
-    svg {
-      flex: 0 1 auto
-    }
-  }
-
 }
