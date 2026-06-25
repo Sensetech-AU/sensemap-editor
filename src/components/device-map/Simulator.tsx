@@ -7,7 +7,7 @@ import React from 'react';
 
 import * as Coordinate from '../../lib/model/coordinate';
 import * as Connection from '../../lib/connection';
-import * as Model from '../../lib/model/devicemap';
+import * as DeviceMap from '../../lib/model/devicemap';
 import * as App from '../../App';
 
 import './Simulator.css';
@@ -17,8 +17,8 @@ import { logger } from '../../lib/logging';
 
 
 type Props = {
-  map: Model.Map;
-  onUpdate?: (map: Model.Map) => void;
+  map: DeviceMap.Map;
+  onUpdate?: (map: DeviceMap.Map) => void;
 }
 
 
@@ -37,6 +37,13 @@ export const Simulator: React.FunctionComponent<Props> = (
   }, [device, map]);
 
   const containerClassNames = [ "simulator-container" ];
+  if (DeviceMap.DefaultDimensions.matches(map)) {
+    containerClassNames.push('standard-device');
+  } else if (DeviceMap.MiniDimensions.matches(map)) {
+    containerClassNames.push('mini-device');
+  } else {
+    containerClassNames.push('custom-device');
+  }
   if (isReadonly) {
     containerClassNames.push('read-only');
   }
@@ -86,7 +93,7 @@ export const Simulator: React.FunctionComponent<Props> = (
     setPaintState(null);
   }
 
-  async function updateDevice(map: Model.Map): Promise<void> {
+  async function updateDevice(map: DeviceMap.Map): Promise<void> {
     const d = device;
     if (d != null && d.configuration.matches(map)) {
       try {

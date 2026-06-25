@@ -5,36 +5,43 @@
 
 import React from 'react';
 import {
-    IonActionSheet,
   IonButton,
   IonButtons,
+  IonCard,
+  IonCardContent,
   IonCheckbox,
   IonContent,
-  IonFooter,
   IonHeader,
   IonIcon,
   IonItem,
   IonLabel,
-  IonList,
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import { addOutline, checkmarkDoneOutline, checkmarkOutline, trashOutline } from 'ionicons/icons';
+import {
+  addOutline,
+  arrowBackOutline,
+  checkmarkOutline,
+  trashOutline
+} from 'ionicons/icons';
 
 import * as Model from '../../lib/model/devicemap';
+
 
 type Props = {
   maps: Model.Map[];
   onOpen: (map: Model.Map) => void;
   onNew: () => void;
   onDelete: (selected: Model.Map[]) => void;
+  onBack: () => void;
 }
 
 export const MapList: React.FunctionComponent<Props> = (
   { maps,
     onOpen,
     onNew,
-    onDelete
+    onDelete,
+    onBack
   }: Props
 ) => {
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
@@ -64,6 +71,7 @@ export const MapList: React.FunctionComponent<Props> = (
     ? (
       <IonItem button
                detail={true}
+               lines="none"
                onClick={() => onNew() }>
         <IonLabel>Create a map to get started</IonLabel>
       </IonItem>
@@ -80,6 +88,7 @@ export const MapList: React.FunctionComponent<Props> = (
       return (
         <IonItem key={map.id}
                  button
+                 lines="none"
                  detail={!isSelectionMode}
                  onClick={() => toggleSelection(map) }>
           { isSelectionMode &&
@@ -102,6 +111,11 @@ export const MapList: React.FunctionComponent<Props> = (
     <>
       <IonHeader>
         <IonToolbar>
+          <IonButtons slot="start">
+            <IonButton aria-label="Go back" onClick={() => onBack()}>
+              <IonIcon icon={arrowBackOutline}/>
+            </IonButton>
+          </IonButtons>
           <IonTitle color="primary">Device Maps</IonTitle>
           <IonButtons slot="end">
             { isSelectionMode &&
@@ -123,7 +137,11 @@ export const MapList: React.FunctionComponent<Props> = (
         </IonToolbar>
       </IonHeader>
       <IonContent color="light" className="ion-padding">
-        <IonList inset>{ cards }</IonList>
+        <IonCard>
+          <IonCardContent>
+            { cards }
+          </IonCardContent>
+        </IonCard>
       </IonContent>
     </>
   );

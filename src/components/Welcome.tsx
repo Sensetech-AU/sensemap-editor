@@ -34,7 +34,7 @@ export const Welcome: React.FunctionComponent<Props> = (
   let senseMapContent = (
     <>
       <p>Add a map to get started</p>
-      <p><IonButton routerLink="/sense-map/add">Add a Map</IonButton></p>
+      <p><IonButton routerLink="/sense-map/add">Add a Sense Map</IonButton></p>
     </>
   );
   if (senseMaps != null && senseMaps.length > 0) {
@@ -43,6 +43,7 @@ export const Welcome: React.FunctionComponent<Props> = (
         return (
           <IonItem key={map.id}
                    button
+                   lines="none"
                    detail={true}
                    onClick={() => history.push(`/sense-map/map/${map.id}`)}>
             { map.name }
@@ -55,9 +56,10 @@ export const Welcome: React.FunctionComponent<Props> = (
         { cards }
         <IonItem key={'all'}
                  button
+                 lines="none"
                  detail={true}
                  onClick={() => history.push('/sense-map')}>
-         View all
+          <b>View all</b>
         </IonItem>
       </>
     );
@@ -76,6 +78,7 @@ export const Welcome: React.FunctionComponent<Props> = (
           <IonItem key={map.id}
                    button
                    detail={true}
+                   lines="none"
                    onClick={() => history.push(`/device-map/map/${map.id}`)}>
             { map.name }
           </IonItem>
@@ -88,8 +91,9 @@ export const Welcome: React.FunctionComponent<Props> = (
         <IonItem key={'all'}
                  button
                  detail={true}
+                 lines="none"
                  onClick={() => history.push('/device-map')}>
-         View all
+          <b>View all</b>
         </IonItem>
       </>
     );
@@ -99,7 +103,8 @@ export const Welcome: React.FunctionComponent<Props> = (
     <>
     <IonCard>
       <IonCardHeader>
-        <IonCardTitle>My Maps</IonCardTitle>
+        <IonCardTitle>Sense Maps</IonCardTitle>
+        <IonCardSubtitle>Floor plan testing</IonCardSubtitle>
       </IonCardHeader>
       <IonCardContent>
         { senseMapContent }
@@ -109,7 +114,7 @@ export const Welcome: React.FunctionComponent<Props> = (
     <IonCard>
       <IonCardHeader>
         <IonCardTitle>Device Maps</IonCardTitle>
-        <IonCardSubtitle>Device Testing</IonCardSubtitle>
+        <IonCardSubtitle>Device testing</IonCardSubtitle>
       </IonCardHeader>
       <IonCardContent>
         { deviceMapContent }
