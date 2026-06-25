@@ -70,6 +70,21 @@ export class Map extends Base.Entity {
     return this.hasLabel ? 4 : 0;
   }
 
+  /**
+   * Returns the state of a pin at a specific point.
+   */
+  public getPinState(point: Coordinate.Cartesian2DPoint): boolean {
+    if (point.x < 0 ||
+      point.y < 0 ||
+      point.x >= this.pinColumns ||
+      point.y >= this.pinRows) {
+      throw new RangeError(
+        `Location (${point.x}, ${point.y}) is outside device bounds (${this.pinColumns}, ${this.pinRows})`
+      );
+    }
+    return this.pins[point.x + (point.y * this.pinColumns)];
+  }
+
   public clear() {
     this.pins.fill(false);
   }
