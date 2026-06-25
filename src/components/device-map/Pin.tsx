@@ -26,8 +26,8 @@ type Props = {
   y: number;
   state: State;
   isEditable: boolean;
-  onMouseDown?: (x: number, y: number, state: State) => void;
-  onMouseEnter?: (x: number, y: number) => void;
+  onStartPainting?: (x: number, y: number, state: State) => void;
+  onPaint?: (x: number, y: number) => void;
 }
 
 
@@ -36,8 +36,8 @@ export const Pin: React.FunctionComponent<Props> = ({
   y,
   state,
   isEditable,
-  onMouseDown,
-  onMouseEnter
+  onStartPainting,
+  onPaint
 }: Props) => {
   function flip(): State {
     switch (state) {
@@ -47,6 +47,19 @@ export const Pin: React.FunctionComponent<Props> = ({
         return State.Down;
       case State.Up:
         return State.Down;
+    }
+  }
+
+  function onPointerDown(event: React.PointerEvent) {
+    if (onStartPainting && event.pointerId == 0) {
+      onStartPainting(x, y, flip());
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function onPointerMove(event: React.PointerEvent) {
+    if (onPaint && event.pointerId == 0) {
+      onPaint(x, y);
     }
   }
 
@@ -64,11 +77,9 @@ export const Pin: React.FunctionComponent<Props> = ({
             cy={cy}
             r={pinRadius}
             className={classes.join(' ')}
-            onMouseDown={
-              onMouseDown ? () => onMouseDown(x, y, flip()) : undefined
-            }
-            onMouseEnter={
-              onMouseEnter ? () => onMouseEnter(x, y) : undefined
-            }/>
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            // prevent FF context menu from appearing on touch screens
+            onContextMenu={(e) => { if (!isEditable) { e.preventDefault(); }}}/>
   );
 };
