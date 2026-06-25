@@ -22,8 +22,12 @@ svg.simulator-device {
   }
 
   rect {
-    stroke: #C2C6D7;
+    color-scheme: light dark;
+    --light-bg: white;
+    --dark-bg: darkslategray;
+
+    stroke: var(--ion-color-medium);
     stroke-width: 1px;
-    fill: none;
+    fill: light-dark(var(--light-bg), var(--dark-bg));
   }
 }
