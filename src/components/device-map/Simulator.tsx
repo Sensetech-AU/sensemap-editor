@@ -5,15 +5,22 @@
 
 import React from 'react';
 
+import * as App from '../../App';
 import * as Coordinate from '../../lib/model/coordinate';
 import * as Connection from '../../lib/connection';
 import * as DeviceMap from '../../lib/model/devicemap';
-import * as App from '../../App';
+
+import {
+  Pin,
+  State,
+  pinRadius,
+  pinSpacing,
+  borderStroke,
+  borderPadding
+} from './Pin';
+import { logger } from '../../lib/logging';
 
 import './Simulator.css';
-
-import { Pin, State, pinRadius, pinSpacing, borderStroke, borderPadding } from './Pin';
-import { logger } from '../../lib/logging';
 
 
 type Props = {

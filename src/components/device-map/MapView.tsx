@@ -3,10 +3,8 @@
  * All rights reserved.
  */
 
-import React, { useEffect, useState } from 'react';
-import {
-  useParams
-} from 'react-router';
+import React from 'react';
+import * as Router from 'react-router';
 import {
   IonButton,
   IonButtons,
@@ -39,8 +37,8 @@ interface Params {
 export const MapView: React.FunctionComponent<Props> = (
   { store, onUpdate, onBack }: Props
 ) => {
-  const { id } = useParams<Params>();
-  const [map, setMap] = useState<Model.Map | null>(null);
+  const { id } = Router.useParams<Params>();
+  const [map, setMap] = React.useState<Model.Map | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
