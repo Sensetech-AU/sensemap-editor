@@ -5,15 +5,22 @@
 
 import React from 'react';
 
+import * as App from '../../App';
 import * as Coordinate from '../../lib/model/coordinate';
 import * as Connection from '../../lib/connection';
 import * as DeviceMap from '../../lib/model/devicemap';
-import * as App from '../../App';
+
+import {
+  Pin,
+  State,
+  pinRadius,
+  pinSpacing,
+  borderStroke,
+  borderPadding
+} from './Pin';
+import { logger } from '../../lib/logging';
 
 import './Simulator.css';
-
-import { Pin, State, pinRadius, pinSpacing, borderStroke, borderPadding } from './Pin';
-import { logger } from '../../lib/logging';
 
 
 type Props = {
@@ -36,55 +43,40 @@ export const Simulator: React.FunctionComponent<Props> = (
     }
   }, [device, map]);
 
-  const containerClassNames = [ "simulator-container" ];
+  const classNames = [ "simulator-device" ];
   if (DeviceMap.DefaultDimensions.matches(map)) {
-    containerClassNames.push('standard-device');
+    classNames.push('standard-device');
   } else if (DeviceMap.MiniDimensions.matches(map)) {
-    containerClassNames.push('mini-device');
+    classNames.push('mini-device');
   } else {
-    containerClassNames.push('custom-device');
+    classNames.push('custom-device');
+  }
+  if (paintState != null) {
+    classNames.push('painting');
   }
   if (isReadonly) {
-    containerClassNames.push('read-only');
+    classNames.push('read-only');
   }
 
   function startPainting(x: number, y: number, state: State) {
-    const point = new Coordinate.Cartesian2DPoint(x, y);
-    switch (state) {
-      case State.Down:
-        map.drawPoint(point, false);
-        break;
-      case State.Intermediate:
-        map.drawPoint(point, false);
-        break;
-      case State.Up:
-        map.drawPoint(point, true);
-        break;
-    }
-    updateDevice(map);
     setPaintState(state);
-    if (onUpdate) {
-      onUpdate(map);
-    }
+    paint(x, y, state);
   }
 
-  function paint(x: number, y: number) {
-    if (paintState != null) {
+  function paint(x: number, y: number, state?: State | null) {
+    if (state == undefined) {
+      state = paintState;
+    }
+    if (state != null) {
       const point = new Coordinate.Cartesian2DPoint(x, y);
-      switch (paintState) {
-        case State.Down:
-          map.drawPoint(point, false);
-          break;
-        case State.Intermediate:
-          map.drawPoint(point, false);
-          break;
-        case State.Up:
-          map.drawPoint(point, true);
-          break;
-      }
-      updateDevice(map);
-      if (onUpdate) {
-        onUpdate(map);
+      const currentState = map.getPinState(point);
+      const updatedState = (state === State.Up);
+      if (currentState != updatedState) {
+        map.drawPoint(point, updatedState);
+        updateDevice(map);
+        if (onUpdate) {
+          onUpdate(map);
+        }
       }
     }
   }
@@ -136,12 +128,14 @@ export const Simulator: React.FunctionComponent<Props> = (
   const hasLabel = map.canLabel;
   const pinComponents = map.pins.map(pin => {
     const isEditable = !isReadonly && (y >= 4 || !hasLabel);
-    const pinComponent = <Pin key={`${x},${y}`}
-                              x={x} y={y}
-                              isEditable={ isEditable }
-                              state={pin ? State.Up : State.Down}
-                              onMouseDown={isEditable ? startPainting : undefined}
-                              onMouseEnter={isEditable ? paint : undefined}/>;
+    const pinComponent = (
+      <Pin key={`${x},${y}`}
+           x={x} y={y}
+           isEditable={ isEditable }
+           state={pin ? State.Up : State.Down}
+           onStartPainting={isEditable ? startPainting : undefined}
+           onPaint={isEditable ? paint : undefined}/>
+    );
     x += 1;
     if (x == map.pinColumns) {
       x = 0;
@@ -150,17 +144,26 @@ export const Simulator: React.FunctionComponent<Props> = (
     return pinComponent;
   });
 
+  function onPointerFinish(event: React.PointerEvent) {
+    if (!isReadonly) {
+      finishPaining();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   return (
-    <div className={containerClassNames.join(' ')}>
-      <svg className="simulator-device"
-           viewBox={viewBox}
-           onMouseUp={!isReadonly ? finishPaining : undefined}
-           onMouseLeave={!isReadonly ? finishPaining : undefined}>
-        <rect x={borderStroke / 2} y={borderStroke / 2}
-              width={width - borderStroke} height={height - borderStroke}
-              rx={borderStroke * 2} ry={borderStroke * 2}/>
-        { pinComponents }
-      </svg>
-    </div>
+    <svg className={classNames.join(' ')}
+         viewBox={viewBox}
+         onPointerUp={onPointerFinish}
+         onPointerLeave={onPointerFinish}
+         onPointerCancel={onPointerFinish}
+         // prevent FF context menu from appearing on touch screens
+         onContextMenu={(e) => { if (!isReadonly) { e.preventDefault(); }}}>
+      <rect x={borderStroke / 2} y={borderStroke / 2}
+            width={width - borderStroke} height={height - borderStroke}
+            rx={borderStroke * 2} ry={borderStroke * 2}/>
+      { pinComponents }
+    </svg>
   );
 };

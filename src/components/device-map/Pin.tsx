@@ -26,16 +26,19 @@ type Props = {
   y: number;
   state: State;
   isEditable: boolean;
-  onMouseDown?: (x: number, y: number, state: State) => void;
-  onMouseEnter?: (x: number, y: number) => void;
+  onStartPainting?: (x: number, y: number, state: State) => void;
+  onPaint?: (x: number, y: number) => void;
 }
 
 
-export const Pin: React.FunctionComponent<Props> = (
-  { x, y, state, isEditable, onMouseDown, onMouseEnter }: Props
-) => {
-  const isReadonly = (onMouseDown === undefined || onMouseEnter === undefined);
-
+export const Pin: React.FunctionComponent<Props> = ({
+  x,
+  y,
+  state,
+  isEditable,
+  onStartPainting,
+  onPaint
+}: Props) => {
   function flip(): State {
     switch (state) {
       case State.Down:
@@ -47,17 +50,36 @@ export const Pin: React.FunctionComponent<Props> = (
     }
   }
 
+  function onPointerDown(event: React.PointerEvent) {
+    if (onStartPainting && event.pointerId == 0) {
+      onStartPainting(x, y, flip());
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function onPointerMove(event: React.PointerEvent) {
+    if (onPaint && event.pointerId == 0) {
+      onPaint(x, y);
+    }
+  }
+
   const classes = ['simulator-pin', state];
   if (!isEditable) {
     classes.push('read-only');
   }
+
+  const borderSpace = borderStroke + borderPadding;
+  const pinOffset = pinRadius + pinRadius + pinSpacing;
+  const cx = borderSpace + pinSpacing + (x * pinOffset);
+  const cy = borderSpace + pinSpacing + (y * pinOffset);
   return (
-    <circle
-            cx={borderStroke + borderPadding  + pinRadius + (x * (pinRadius + pinRadius + pinSpacing))}
-            cy={borderStroke + borderPadding  + pinRadius + (y * (pinRadius + pinRadius + pinSpacing))}
+    <circle cx={cx}
+            cy={cy}
             r={pinRadius}
             className={classes.join(' ')}
-            onMouseDown={onMouseDown ? () => onMouseDown(x, y, flip()) : undefined}
-            onMouseEnter={onMouseEnter ? () => onMouseEnter(x, y) : undefined}/>
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            // prevent FF context menu from appearing on touch screens
+            onContextMenu={(e) => { if (!isEditable) { e.preventDefault(); }}}/>
   );
 };

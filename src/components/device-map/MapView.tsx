@@ -3,15 +3,11 @@
  * All rights reserved.
  */
 
-import React, { useEffect, useState } from 'react';
-import {
-  useParams
-} from 'react-router';
+import React from 'react';
+import * as Router from 'react-router';
 import {
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
   IonContent,
   IonHeader,
   IonIcon,
@@ -20,6 +16,10 @@ import {
   IonToolbar
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
+import {
+  TransformWrapper,
+  TransformComponent,
+} from "react-zoom-pan-pinch";
 
 import { Simulator } from './Simulator';
 import * as Model from '../../lib/model/devicemap';
@@ -41,8 +41,8 @@ interface Params {
 export const MapView: React.FunctionComponent<Props> = (
   { store, onUpdate, onBack }: Props
 ) => {
-  const { id } = useParams<Params>();
-  const [map, setMap] = useState<Model.Map | null>(null);
+  const { id } = Router.useParams<Params>();
+  const [map, setMap] = React.useState<Model.Map | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
@@ -82,11 +82,17 @@ export const MapView: React.FunctionComponent<Props> = (
         </IonToolbar>
       </IonHeader>
       <IonContent color="light" className="ion-padding">
-        <IonCard>
-          <IonCardContent>
+      <div className='simulator-wrapper'>
+      <TransformWrapper panning={{ excluded: ['simulator-pin'] }}
+                        centerOnInit={true}
+                        centerZoomedOut={true}
+                        minScale={1}
+                        maxScale={3}>
+          <TransformComponent>
             { map && <Simulator map={map} onUpdate={onUpdate}/> }
-          </IonCardContent>
-        </IonCard>
+          </TransformComponent>
+      </TransformWrapper>
+      </div>
       </IonContent>
     </>
   );

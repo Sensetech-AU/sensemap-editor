@@ -11,14 +11,14 @@
     }
 
     &.down {
-      fill: #E0E0E0;
+      fill: var(--ion-color-light-shade);
 
       &:not(.read-only):hover {
-        fill: #C0C0C0;
+        fill: var(--ion-color-medium-tint);
       }
 
       &.read-only {
-        fill: #EEEEEE;
+        fill: var(--ion-color-light-tint);
       }
     }
 
@@ -27,10 +27,10 @@
     }
 
     &.up {
-      fill: black;
+      fill: var(--ion-color-dark);
 
       &:not(.read-only):hover {
-        fill: #606060;
+        fill: var(--ion-color-medium-tint);
       }
     }
   }
