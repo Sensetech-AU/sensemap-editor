@@ -10,8 +10,6 @@ import {
 import {
   IonButton,
   IonButtons,
-  IonCard,
-  IonCardContent,
   IonContent,
   IonHeader,
   IonIcon,
@@ -82,11 +80,7 @@ export const MapView: React.FunctionComponent<Props> = (
         </IonToolbar>
       </IonHeader>
       <IonContent color="light" className="ion-padding">
-        <IonCard>
-          <IonCardContent>
-            { map && <Simulator map={map} onUpdate={onUpdate}/> }
-          </IonCardContent>
-        </IonCard>
+      { map && <Simulator map={map} onUpdate={onUpdate}/> }
       </IonContent>
     </>
   );
