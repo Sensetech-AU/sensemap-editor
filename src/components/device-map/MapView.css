@@ -5,4 +5,18 @@
 
 .device-map-page {
 
+  .simulator-wrapper {
+
+    > .react-transform-wrapper {
+      width: 100%;
+
+      .simulator-device {
+        max-width: 100%;
+        height: calc(100vh - 170px);
+      }
+
+    }
+
+  }
+
 }

@@ -16,6 +16,10 @@ import {
   IonToolbar
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
+import {
+  TransformWrapper,
+  TransformComponent,
+} from "react-zoom-pan-pinch";
 
 import { Simulator } from './Simulator';
 import * as Model from '../../lib/model/devicemap';
@@ -78,7 +82,17 @@ export const MapView: React.FunctionComponent<Props> = (
         </IonToolbar>
       </IonHeader>
       <IonContent color="light" className="ion-padding">
-      { map && <Simulator map={map} onUpdate={onUpdate}/> }
+      <div className='simulator-wrapper'>
+      <TransformWrapper panning={{ excluded: ['simulator-pin'] }}
+                        centerOnInit={true}
+                        centerZoomedOut={true}
+                        minScale={1}
+                        maxScale={3}>
+          <TransformComponent>
+            { map && <Simulator map={map} onUpdate={onUpdate}/> }
+          </TransformComponent>
+      </TransformWrapper>
+      </div>
       </IonContent>
     </>
   );
