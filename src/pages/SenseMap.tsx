@@ -75,7 +75,8 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
     <IonPage className="sense-map-page">
       <IonRouterOutlet>
         <Route exact path={'/sense-map'}>
-           <MapList maps={mapList}
+           <MapList store={store}
+                    maps={mapList}
                     onOpen={showMap}
                     onNew={() => history.push("/sense-map/add")}
                     onDelete={deleteMaps}
