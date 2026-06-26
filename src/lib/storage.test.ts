@@ -146,6 +146,33 @@ describe("IndexDbStore", () => {
     expect(await idbs.has(e.id)).toBe(false);
   });
 
+  test('import', async () => {
+    const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
+    await idbs.initialise(new IDBFactory());
+
+    const e = new TestEntity('test-round-trip');
+    expect(await idbs.has(e.id)).toBe(false);
+
+    await idbs.import([
+      Base.StorageAdaptor.adaptorForClass(TestEntity).marshalInstance(e)
+    ]);
+    expect(await idbs.has(e.id)).toBe(true);
+  });
+
+  test('export', async () => {
+    const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
+    await idbs.initialise(new IDBFactory());
+
+    const e = new TestEntity('test-round-trip');
+    await idbs.create(e);
+
+    expect(
+      await idbs.export()
+    ).toEqual(
+      [Base.StorageAdaptor.adaptorForClass(TestEntity).marshalInstance(e)]
+    );
+  });
+
 });
 
 

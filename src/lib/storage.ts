@@ -97,6 +97,25 @@ export interface Store<E extends Base.Entity> {
    */
   remove(id: UUID): Promise<void>;
 
+  /**
+   * Supports importing marshalled entity data from an external source.
+   *
+   * @see {@link IndexDbStore.export}
+   * @param marshalled - marshalled JSON entity data to be imported,
+   * must be a JSON array containing JSON elements, one per entity to
+   * import
+   */
+  import(marshalled: Json.Array): Promise<void>;
+
+  /**
+   * Supports exporting all marshalled entity data to an external source.
+   *
+   * @see {@link IndexDbStore.import}
+   * @param marshalled - marshalled JSON entity data to be imported,
+   * one array entry per entity
+   */
+  export(): Promise<Json.Array>;
+
 }
 
 
@@ -375,6 +394,53 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       db.close();
       this.db = null;
       resolve();
+    });
+  }
+
+  public async import(marshalled: Json.Array): Promise<void> {
+    logger.debug(`Importing to "${this.dbName}:${this.entityStoreName}"`);
+    for (const data of marshalled) {
+      if (typeof data !== 'object') {
+        throw new StorageError('Imported array elements must be JSON objects');
+      }
+      // Un-marshal the data to ensure it is in the correct format
+      const entity = this.unmarshal(data as Json.Object);
+      let existing = await this.has(entity.id);
+      if (!existing) {
+        await this.create(entity);
+      } else {
+        await this.update(entity);
+      }
+    }
+  }
+
+  public async export(): Promise<Json.Array> {
+    const name = this.entityStoreName;
+    logger.debug(`Exporting from "${this.dbName}:${name}"`);
+
+    return new Promise((resolve, reject) => {
+      const txn = this.roTransaction(name);
+      let req = null;
+      try {
+        req = txn.objectStore(this.entityStoreName).getAll();
+      } catch (e: any) {
+        txn.abort();
+        throw new StorageError(e.toString());
+      }
+      req.onsuccess = () => {
+        try {
+          resolve(req.result);
+        } catch (e) {
+          reject(e);
+        }
+      };
+      req.onerror = () => {
+        reject(
+          new StorageError(
+            `Failed to export entities in "${name}": ${req.error}`
+          )
+        );
+      };
     });
   }
 
