@@ -91,7 +91,8 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
     <IonPage className="device-map-page">
       <IonRouterOutlet>
         <Route exact path={'/device-map'}>
-           <MapList maps={mapList}
+           <MapList store={store}
+                    maps={mapList}
                     onOpen={showMap}
                     onNew={() => history.push("/device-map/add")}
                     onDelete={deleteMaps}

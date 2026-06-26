@@ -32,23 +32,33 @@ export interface Store<E extends Base.Entity> {
   /**
    * Initialises the store as an async operation.
    *
-   * @throws {Error} if the store has already been initialised
+   * @throws {StorageError} if the store has already been initialised
    */
   initialise(factory: IDBFactory): Promise<void>;
 
   /**
    * Closes, flushes and releases any resources held by the store.
    *
-   * @throws {Error} if the store has not been initialised
+   * @throws {StorageError} if the store has not been initialised
    */
   close(): Promise<void>;
+
+  /**
+   * Determines if this store contains a specific entity.
+   *
+   * @returns true if the store contains an entity with the given id,
+   * else false
+   * @param id - UUID identifier of the entity to check
+   * @throws {StorageError} if a storage error occurs
+   */
+  has(id: UUID): Promise<boolean>;
 
   /**
    * Loads an entity with the given id.
    *
    * @returns entity instance with the given id
    * @param id - UUID identifier of the entity to retrieve
-   * @throws {Error} if no such entity was found
+   * @throws {StorageError} if no such entity was found
    */
   load(id: UUID): Promise<E>;
 
@@ -56,7 +66,7 @@ export interface Store<E extends Base.Entity> {
    * Lists all known persisted entities.
    *
    * @returns an {Array} of all known persisted entities
-   * @throws {Error} if no such entity was found
+   * @throws {StorageError} if no such entity was found
    */
   list(): Promise<E[]>;
 
@@ -64,8 +74,8 @@ export interface Store<E extends Base.Entity> {
    * Persists a new entity in the store.
    *
    * @param entity - instance to be persisted
-   * @throws {Error} if an entity with the same identifier has already
-   * been persisted.
+   * @throws {StorageError} if an entity with the same identifier has
+   * already been persisted.
    */
   create(entity: E): Promise<void>;
 
@@ -73,8 +83,8 @@ export interface Store<E extends Base.Entity> {
    * Updates an already known entity in the store.
    *
    * @param entity - instance to be updated
-   * @throws {Error} if the instance with the given identifier has not
-   * already been created in the store
+   * @throws {StorageError} if the instance with the given identifier
+   * has not already been created in the store
    */
   update(entity: E): Promise<E>;
 
@@ -82,12 +92,37 @@ export interface Store<E extends Base.Entity> {
    * Removes an already known entity in the store.
    *
    * @param id - identifier of the instance to be updated
-   * @throws {Error} if the instance with the given identifier has not
-   * already been created in the store
+   * @throws {StorageError} if the instance with the given identifier
+   * has not already been created in the store
    */
   remove(id: UUID): Promise<void>;
 
+  /**
+   * Supports importing marshalled entity data from an external source.
+   *
+   * @see {@link IndexDbStore.export}
+   * @param marshalled - marshalled JSON entity data to be imported,
+   * must be a JSON array containing JSON elements, one per entity to
+   * import
+   */
+  import(marshalled: Json.Array): Promise<void>;
+
+  /**
+   * Supports exporting all marshalled entity data to an external source.
+   *
+   * @see {@link IndexDbStore.import}
+   * @param marshalled - marshalled JSON entity data to be imported,
+   * one array entry per entity
+   */
+  export(): Promise<Json.Array>;
+
 }
+
+
+/**
+ * Thrown by storage classes when an error occurs.
+ */
+export class StorageError extends Error {}
 
 
 interface IDBEvent extends Event {
@@ -95,6 +130,7 @@ interface IDBEvent extends Event {
   target: IDBRequest;
 
 }
+
 
 /**
  * A {@link Store} implementation using the Web Platform IndexDB API.
@@ -106,31 +142,32 @@ interface IDBEvent extends Event {
 export class IndexDbStore<E extends Base.Entity> implements Store<E> {
 
 
+  private static IDB_VERSION = 1;
+
+
   public get isInitialised() {
     return this.db != null;
   }
 
-  readonly entityType: Base.Type<E>;
-  readonly dbName: string;
-  readonly entityStoreName: string;
+  public readonly entityType: Base.Type<E>;
+  public readonly dbName: string;
+  public readonly entityStoreName: string;
 
   private db: IDBDatabase | null = null;
 
-  private static IDB_VERSION = 1;
-
-  constructor(entityType: Base.Type<E>, dbName?: string) {
+  public constructor(entityType: Base.Type<E>, dbName?: string) {
     this.entityType = entityType;
     this.dbName = 'SensemapEditor' + (dbName || entityType.name);
     this.entityStoreName = entityType.name;
   }
 
-  async initialise(factory: IDBFactory): Promise<void> {
+  public async initialise(factory: IDBFactory): Promise<void> {
     const name = this.dbName;
     const version = IndexDbStore.IDB_VERSION;
     logger.info(`Initialising database "${name}", v${version}`);
 
     if (this.db !== null) {
-      throw new Error('Already initialised');
+      throw new StorageError('Already initialised');
     }
 
     return new Promise((resolve, reject) => {
@@ -141,7 +178,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       };
       opener.onerror = () => {
         reject(
-          new Error(
+          new StorageError(
             `Failed to open database: ${name}:${version}: ${opener.error}`
           )
         );
@@ -152,7 +189,47 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
     });
   }
 
-  load(id: UUID): Promise<E> {
+  public async has(id: UUID): Promise<boolean> {
+    const name = this.entityStoreName;
+    logger.debug(`Loading "${id} from ${this.dbName}:${name}"`);
+    return new Promise((resolve, reject) => {
+      const txn = this.roTransaction(name);
+      let req = null;
+      try {
+        req = txn.objectStore(this.entityStoreName).getKey(id);
+      } catch (e: any) {
+        txn.abort();
+        throw new StorageError(e.toString());
+      }
+      req.onsuccess = () => {
+        try {
+          const data = req.result;
+          if (data !== undefined) {
+            resolve(true);
+          } else {
+            resolve(false);
+          }
+        } catch (e) {
+          reject(e);
+        }
+      };
+      req.onerror = () => {
+        if (!req.error) {
+          resolve(true);
+        } else if (req.error.name === 'DataError') {
+          resolve(false);
+        } else {
+          reject(
+            new StorageError(
+              `Failed to load entity id "${id}" in "${name}": ${req.error}`
+            )
+          );
+        }
+      };
+    });
+  }
+
+  public async load(id: UUID): Promise<E> {
     const name = this.entityStoreName;
     logger.debug(`Loading "${id} from ${this.dbName}:${name}"`);
     return new Promise((resolve, reject) => {
@@ -160,9 +237,9 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       let req = null;
       try {
         req = txn.objectStore(this.entityStoreName).get(id);
-      } catch (e) {
+      } catch (e: any) {
         txn.abort();
-        throw e;
+        throw new StorageError(e.toString());
       }
       req.onsuccess = () => {
         try {
@@ -170,7 +247,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
           if (data !== undefined) {
             resolve(this.unmarshal(data));
           } else {
-            reject(new Error(`No entity found with id: ${id}`));
+            reject(new StorageError(`No entity found with id: ${id}`));
           }
         } catch (e) {
           reject(e);
@@ -178,16 +255,15 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       };
       req.onerror = () => {
         reject(
-          new Error(
+          new StorageError(
             `Failed to load entity id "${id}" in "${name}": ${req.error}`
           )
         );
       };
-
     });
   }
 
-  async list(): Promise<E[]> {
+  public async list(): Promise<E[]> {
     const name = this.entityStoreName;
     logger.debug(`Listing "${this.dbName}:${name}"`);
     return new Promise((resolve, reject) => {
@@ -195,9 +271,9 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       let req = null;
       try {
         req = txn.objectStore(this.entityStoreName).getAll();
-      } catch (e) {
+      } catch (e: any) {
         txn.abort();
-        throw e;
+        throw new StorageError(e.toString());
       }
       req.onsuccess = () => {
         try {
@@ -210,7 +286,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       };
       req.onerror = () => {
         reject(
-          new Error(
+          new StorageError(
             `Failed to list entities in "${name}": ${req.error}`
           )
         );
@@ -218,7 +294,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
     });
   }
 
-  async create(entity: E): Promise<void> {
+  public async create(entity: E): Promise<void> {
     const name = this.entityStoreName;
     logger.debug(`Creating "${entity.id}" in "${this.dbName}:${name}"`);
 
@@ -232,16 +308,16 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
         ).add(
           this.marshal(entity)
         );
-      } catch (e) {
+      } catch (e: any) {
         txn.abort();
-        throw e;
+        throw new StorageError(e.toString());
       }
       req.onsuccess = () => {
         resolve();
       };
       req.onerror = () => {
         reject(
-          new Error(
+          new StorageError(
             `Failed to create entity "${entity.id}" in "${name}": ${req.error}`
           )
         );
@@ -249,7 +325,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
     });
   }
 
-  async update(entity: E): Promise<E> {
+  public async update(entity: E): Promise<E> {
     const name = this.entityStoreName;
     logger.debug(`Updating "${entity.id}" in "${this.dbName}:${name}"`);
     return new Promise((resolve, reject) => {
@@ -262,9 +338,9 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
         ).put(
           this.marshal(entity)
         );
-      } catch (e) {
+      } catch (e: any) {
         txn.abort();
-        throw e;
+        throw new StorageError(e.toString());
       }
 
       req.onsuccess = () => {
@@ -272,7 +348,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       };
       req.onerror = () => {
         reject(
-          new Error(
+          new StorageError(
             `Failed to update entity "${entity.id}" in "${name}": ${req.error}`
           )
         );
@@ -280,7 +356,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
     });
   }
 
-  async remove(id: UUID): Promise<void> {
+  public async remove(id: UUID): Promise<void> {
     const name = this.entityStoreName;
     logger.debug(`Removing "${id}" in "${this.dbName}:${name}"`);
     return new Promise((resolve, reject) => {
@@ -288,16 +364,16 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       let req = null;
       try {
         req = txn.objectStore(this.entityStoreName).delete(id);
-      } catch (e) {
+      } catch (e: any) {
         txn.abort();
-        throw e;
+        throw new StorageError(e.toString());
       }
       req.onsuccess = () => {
           resolve();
       };
       req.onerror = () => {
         reject(
-          new Error(
+          new StorageError(
             `Failed to remove enttity id "${id}" in "${name}": ${req.error}`
           )
         );
@@ -305,19 +381,66 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
     });
   }
 
-  async close(): Promise<void> {
+  public async close(): Promise<void> {
     const name = this.dbName;
     logger.debug(`Closing "${name}"`);
 
     const db = this.db;
     if (db === null) {
-      throw new Error('Store not yet initialised');
+      throw new StorageError('Store not yet initialised');
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       db.close();
       this.db = null;
       resolve();
+    });
+  }
+
+  public async import(marshalled: Json.Array): Promise<void> {
+    logger.debug(`Importing to "${this.dbName}:${this.entityStoreName}"`);
+    for (const data of marshalled) {
+      if (typeof data !== 'object') {
+        throw new StorageError('Imported array elements must be JSON objects');
+      }
+      // Un-marshal the data to ensure it is in the correct format
+      const entity = this.unmarshal(data as Json.Object);
+      let existing = await this.has(entity.id);
+      if (!existing) {
+        await this.create(entity);
+      } else {
+        await this.update(entity);
+      }
+    }
+  }
+
+  public async export(): Promise<Json.Array> {
+    const name = this.entityStoreName;
+    logger.debug(`Exporting from "${this.dbName}:${name}"`);
+
+    return new Promise((resolve, reject) => {
+      const txn = this.roTransaction(name);
+      let req = null;
+      try {
+        req = txn.objectStore(this.entityStoreName).getAll();
+      } catch (e: any) {
+        txn.abort();
+        throw new StorageError(e.toString());
+      }
+      req.onsuccess = () => {
+        try {
+          resolve(req.result);
+        } catch (e) {
+          reject(e);
+        }
+      };
+      req.onerror = () => {
+        reject(
+          new StorageError(
+            `Failed to export entities in "${name}": ${req.error}`
+          )
+        );
+      };
     });
   }
 
@@ -339,7 +462,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
 
   private roTransaction(storeName: string): IDBTransaction {
     if (this.db === null) {
-      throw new Error('Store not yet initialised');
+      throw new StorageError('Store not yet initialised');
     }
 
     return this.db.transaction(storeName, 'readonly');
@@ -347,7 +470,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
 
   private rwTransaction(storeName: string): IDBTransaction {
     if (this.db === null) {
-      throw new Error('Store not yet initialised');
+      throw new StorageError('Store not yet initialised');
     }
 
     return this.db.transaction(storeName, 'readwrite');

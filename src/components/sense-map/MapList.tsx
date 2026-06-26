@@ -25,29 +25,35 @@ import {
   trashOutline
 } from 'ionicons/icons';
 
-import * as Model from '../../lib/model/sensemap';
+import { Temporal } from 'temporal-polyfill-lite';
+import { logger } from '../../lib/logging';
+import * as SenseMap from '../../lib/model/sensemap';
+import * as Storage from '../../lib/storage';
 
 
 type Props = {
-  maps: Model.Map[];
-  onOpen: (map: Model.Map) => void;
+  store: Storage.Store<SenseMap.Map>;
+  maps: SenseMap.Map[];
+  onOpen: (map: SenseMap.Map) => void;
   onNew: () => void;
-  onDelete: (selected: Model.Map[]) => void;
+  onDelete: (selected: SenseMap.Map[]) => void;
   onBack: () => void;
 }
 
-export const MapList: React.FunctionComponent<Props> = (
-  { maps,
-    onOpen,
-    onNew,
-    onDelete,
-    onBack
-  }: Props
-) => {
+export const MapList: React.FunctionComponent<Props> = ({
+  store,
+  maps,
+  onOpen,
+  onNew,
+  onDelete,
+  onBack
+}: Props) => {
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
-  const [selectedMaps, setSelectedMaps] = React.useState<Model.Map[]>([]);
+  const [selectedMaps, setSelectedMaps] = React.useState<SenseMap.Map[]>([]);
+  const [isImporting, setIsImporting] = React.useState<boolean>(false);
+  const [isExporting, setIsExporting] = React.useState<boolean>(false);
 
-  function toggleSelection(map: Model.Map) {
+  function toggleSelection(map: SenseMap.Map) {
     if (isSelectionMode) {
       const updatedSelection = selectedMaps.includes(map)
         ? selectedMaps.filter(m => m != map)
@@ -100,6 +106,62 @@ export const MapList: React.FunctionComponent<Props> = (
     }
   );
 
+  async function importMaps() {
+    setIsImporting(true);
+
+    const input = document.createElement('INPUT') as HTMLInputElement;
+    input.style.display = 'none';
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    document.body.appendChild(input);
+    input.onchange = async () => {
+      if (input.files && input.files.length == 1) {
+        try {
+          const json = await input.files[0].text();
+          const marshalled = JSON.parse(json);
+          await store.import(marshalled);
+          window.location.reload(); // Crappy but effective
+        } catch (e) {
+          logger.error(e);
+        }
+      }
+      document.body.removeChild(input);
+      setIsImporting(false);
+    };
+    input.oncancel = () => {
+      setIsImporting(false);
+    }
+    input.click();
+  }
+
+  async function exportMaps() {
+    setIsExporting(true);
+    const timestamp = Temporal.Now.plainDateTimeISO();
+    const jsonText = JSON.stringify(await store.export());
+    const jsonData = new TextEncoder().encode(jsonText.toWellFormed());
+    const jsonBlob = new Blob([jsonData]);
+    const jsonUrl = URL.createObjectURL(jsonBlob);
+    const link = document.createElement('A') as HTMLAnchorElement;
+    link.style.display = 'none';
+    link.href = jsonUrl;
+    link.download = `Semse Maps ${timestamp.toString()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(() => {
+      document.body.removeChild(link);
+      URL.revokeObjectURL(jsonUrl);
+      setIsExporting(false);
+    }, 200);
+  }
+
+  const importButton = !isImporting
+    ? <IonButton onClick={importMaps}>Import</IonButton>
+    : <IonButton disabled={true}>Importing...</IonButton>;
+
+  const exportButton = !isExporting
+    ? <IonButton onClick={exportMaps}>Export</IonButton>
+    : <IonButton disabled={true}>Exporting...</IonButton>;
+
   return (
     <>
       <IonHeader>
@@ -133,6 +195,12 @@ export const MapList: React.FunctionComponent<Props> = (
         <IonCard>
           <IonCardContent>
             { cards }
+          </IonCardContent>
+        </IonCard>
+        <IonCard>
+          <IonCardContent>
+            { importButton }
+            { exportButton }
           </IonCardContent>
         </IonCard>
       </IonContent>
