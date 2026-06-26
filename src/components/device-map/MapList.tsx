@@ -25,14 +25,14 @@ import {
   trashOutline
 } from 'ionicons/icons';
 
-import * as Model from '../../lib/model/devicemap';
+import * as DeviceMap from '../../lib/model/devicemap';
 
 
 type Props = {
-  maps: Model.Map[];
-  onOpen: (map: Model.Map) => void;
+  maps: DeviceMap.Map[];
+  onOpen: (map: DeviceMap.Map) => void;
   onNew: () => void;
-  onDelete: (selected: Model.Map[]) => void;
+  onDelete: (selected: DeviceMap.Map[]) => void;
   onBack: () => void;
 }
 
@@ -45,9 +45,9 @@ export const MapList: React.FunctionComponent<Props> = (
   }: Props
 ) => {
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
-  const [selectedMaps, setSelectedMaps] = React.useState<Model.Map[]>([]);
+  const [selectedMaps, setSelectedMaps] = React.useState<DeviceMap.Map[]>([]);
 
-  function toggleSelection(map: Model.Map) {
+  function toggleSelection(map: DeviceMap.Map) {
     if (isSelectionMode) {
       const updatedSelection = selectedMaps.includes(map)
         ? selectedMaps.filter(m => m != map)
@@ -79,9 +79,9 @@ export const MapList: React.FunctionComponent<Props> = (
     : maps.map(
     map => {
       let device = 'Custom';
-      if (Model.DefaultDimensions.matches(map)) {
+      if (DeviceMap.DefaultDimensions.matches(map)) {
         device = 'Full size';
-      } else if (Model.MiniDimensions.matches(map)) {
+      } else if (DeviceMap.MiniDimensions.matches(map)) {
         device = 'Mini';
       }
       let isSelected = selectedMaps.includes(map);
