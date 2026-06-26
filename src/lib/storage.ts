@@ -390,7 +390,7 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       throw new StorageError('Store not yet initialised');
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       db.close();
       this.db = null;
       resolve();
