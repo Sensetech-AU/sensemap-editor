@@ -144,7 +144,7 @@ export const MapList: React.FunctionComponent<Props> = ({
     const link = document.createElement('A') as HTMLAnchorElement;
     link.style.display = 'none';
     link.href = jsonUrl;
-    link.download = `Semse Maps ${timestamp.toString()}.json`;
+    link.download = `Sense Maps ${timestamp.toString()}.json`;
     document.body.appendChild(link);
     link.click();
     setTimeout(() => {
