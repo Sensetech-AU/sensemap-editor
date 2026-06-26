@@ -44,6 +44,16 @@ export interface Store<E extends Base.Entity> {
   close(): Promise<void>;
 
   /**
+   * Determines if this store contains a specific entity.
+   *
+   * @returns true if the store contains an entity with the given id,
+   * else false
+   * @param id - UUID identifier of the entity to check
+   * @throws {StorageError} if a storage error occurs
+   */
+  has(id: UUID): Promise<boolean>;
+
+  /**
    * Loads an entity with the given id.
    *
    * @returns entity instance with the given id
@@ -157,6 +167,46 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
       opener.onupgradeneeded = (event) => {
         this.buildSchema((event.target as IDBRequest)?.result as IDBDatabase);
       }
+    });
+  }
+
+  public async has(id: UUID): Promise<boolean> {
+    const name = this.entityStoreName;
+    logger.debug(`Loading "${id} from ${this.dbName}:${name}"`);
+    return new Promise((resolve, reject) => {
+      const txn = this.roTransaction(name);
+      let req = null;
+      try {
+        req = txn.objectStore(this.entityStoreName).getKey(id);
+      } catch (e: any) {
+        txn.abort();
+        throw new StorageError(e.toString());
+      }
+      req.onsuccess = () => {
+        try {
+          const data = req.result;
+          if (data !== undefined) {
+            resolve(true);
+          } else {
+            resolve(false);
+          }
+        } catch (e) {
+          reject(e);
+        }
+      };
+      req.onerror = () => {
+        if (!req.error) {
+          resolve(true);
+        } else if (req.error.name === 'DataError') {
+          resolve(false);
+        } else {
+          reject(
+            new StorageError(
+              `Failed to load entity id "${id}" in "${name}": ${req.error}`
+            )
+          );
+        }
+      };
     });
   }
 

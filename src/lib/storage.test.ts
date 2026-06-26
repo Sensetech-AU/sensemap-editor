@@ -130,6 +130,22 @@ describe("IndexDbStore", () => {
       () => idbs.load(e1.id)
     ).rejects.toThrow(`No entity found with id: ${e1.id}`);
   });
+
+  test('has', async () => {
+    const idbs = new Storage.IndexDbStore<TestEntity>(TestEntity);
+    await idbs.initialise(new IDBFactory());
+
+    const e = new TestEntity('test-round-trip');
+
+    expect(await idbs.has(e.id)).toBe(false);
+
+    await idbs.create(e);
+    expect(await idbs.has(e.id)).toBe(true);
+
+    await idbs.remove(e.id);
+    expect(await idbs.has(e.id)).toBe(false);
+  });
+
 });
 
 
