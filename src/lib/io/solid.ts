@@ -1,0 +1,105 @@
+/*
+ * Copyright © 2026 Sensetech Pty Ltd.
+ * All rights reserved.
+ */
+
+import * as Modelling from '@jscad/modeling';
+import * as Coordinate from '../model/coordinate';
+import * as DeviceMap from '../model/devicemap';
+import * as StlSerializer from '@jscad/stl-serializer';
+import { logger } from '../logging';
+
+/**
+ * Converts a DeviceMap to a 3D CAD model.
+ */
+export class DeviceMapExporter {
+
+  // All dimensions are in millimeters.
+
+  private static DEVICE_WIDTH = 65;
+  private static DEVICE_HEIGHT = 100;
+  private static DEVICE_DEPTH = 16;
+  private static DEVICE_EDGE_RADIUS = 1.5; // guessed
+  private static DEVICE_HORIZONTAL_PADDING = (this.DEVICE_WIDTH - 57.5) / 2;
+  private static DEVICE_VERTICAL_PADDING = (this.DEVICE_HEIGHT - 92.5) / 2;
+
+  private static PIN_DIAMETER = 1.5;
+  private static PIN_HEIGHT = 5; // XXX this has no basis in reality
+  private static PIN_STROKE = 0.7; // height when raised
+  private static PIN_TIP_FILLET_RADIUS = 0.3;
+  private static PIN_CENTER_SPACING = 2.5;
+
+  public readonly map: DeviceMap.Map;
+
+  public constructor(map: DeviceMap.Map) {
+    if (!DeviceMap.DefaultDimensions.matches(map)) {
+      throw new Error('Only standard devices are supported');
+    }
+    this.map = map;
+  }
+
+  public convert(): Blob {
+    logger.info(`Constructing solids for device ${this.map.name}`);
+    let deviceBase = Modelling.primitives.roundedCuboid({
+      size: [
+        DeviceMapExporter.DEVICE_WIDTH,
+        DeviceMapExporter.DEVICE_HEIGHT,
+        DeviceMapExporter.DEVICE_DEPTH,
+      ],
+      center: [
+        -DeviceMapExporter.DEVICE_WIDTH / 2,
+        DeviceMapExporter.DEVICE_HEIGHT / 2,
+        -DeviceMapExporter.DEVICE_DEPTH / 2
+      ],
+      roundRadius: DeviceMapExporter.DEVICE_EDGE_RADIUS
+    });
+
+    const silos: Modelling.geometries.geom3.Geom3[] = [];
+    const pins: Modelling.geometries.geom3.Geom3[] = [];
+    let pinCentreX = -DeviceMapExporter.DEVICE_HORIZONTAL_PADDING;
+    let pinCentreY = DeviceMapExporter.DEVICE_VERTICAL_PADDING;
+    const pinCenterZ = -DeviceMapExporter.PIN_HEIGHT / 2;
+    for (let pinY = 0; pinY < this.map.pinRows; pinY++) {
+      for (let pinX = 0; pinX < this.map.pinColumns; pinX++) {
+        const pinState = this.map.getPinState(
+          new Coordinate.Cartesian2DPoint(pinX, pinY)
+        )
+        logger.debug(`Constructing ${pinX}, ${pinY}: ${pinState}`);
+
+        silos.push(
+          Modelling.primitives.cylinder({
+            radius: DeviceMapExporter.PIN_DIAMETER / 2,
+            height: DeviceMapExporter.PIN_HEIGHT,
+            center: [pinCentreX, pinCentreY, pinCenterZ],
+          })
+        );
+
+        pins.push(
+          Modelling.primitives.roundedCylinder({
+            radius: DeviceMapExporter.PIN_DIAMETER / 2,
+            height: DeviceMapExporter.PIN_HEIGHT,
+            center: [
+              pinCentreX,
+              pinCentreY,
+              pinState ? pinCenterZ + DeviceMapExporter.PIN_STROKE : pinCenterZ
+            ],
+            roundRadius: DeviceMapExporter.PIN_TIP_FILLET_RADIUS
+          })
+        );
+
+        pinCentreX -= DeviceMapExporter.PIN_CENTER_SPACING;
+      }
+
+      pinCentreX = -DeviceMapExporter.DEVICE_HORIZONTAL_PADDING;
+      pinCentreY += DeviceMapExporter.PIN_CENTER_SPACING;
+    }
+
+    const data = StlSerializer.serialize(
+      {binary: true},
+      //[Modelling.booleans.subtract(deviceBase, ...silos)].concat(pins)
+      [deviceBase].concat(pins)
+    );
+    return new Blob(data);
+  }
+
+}
