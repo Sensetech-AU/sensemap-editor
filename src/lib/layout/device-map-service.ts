@@ -76,6 +76,8 @@ export class ColouredMap extends DeviceMap.Map {
   public nextColour: string = ColouredMap.defaultColour;
   public readonly pinColours: string[];
 
+  private stillDrawing = false;
+
   constructor(name: string, dimensions: DeviceMap.DeviceDimensions) {
     super(name, dimensions);
     this.pinColours = new Array(
@@ -101,11 +103,15 @@ export class ColouredMap extends DeviceMap.Map {
 
   public drawLine(line: Coordinate.Cartesian2DLine, state: boolean) {
     super.drawLine(line, state);
-    this.nextColour = ColouredMap.defaultColour;
+    if (!this.stillDrawing) {
+      this.nextColour = ColouredMap.defaultColour;
+    }
   }
 
   public drawRectangle(rectangle: Coordinate.Cartesian2DRectangle, state: boolean) {
+    this.stillDrawing = true;
     super.drawRectangle(rectangle, state);
+    this.stillDrawing = false;
     this.nextColour = ColouredMap.defaultColour;
   }
 
