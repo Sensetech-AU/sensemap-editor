@@ -174,9 +174,9 @@ export class Map extends Base.Entity {
     logger.debug(`${this}.drawLine(${line}, ${state})`);
     // https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm
     let aX = line.a.x;
-    let aY = line.a.y + this.labelRows;
+    let aY = line.a.y;
     const bX = line.b.x;
-    const bY = line.b.y + this.labelRows;
+    const bY = line.b.y;
     const dX = Math.abs(bX - aX);
     const sX = aX < bX ? 1 : -1;
     const dY = -Math.abs(bY - aY);
