@@ -47,12 +47,8 @@ export class LayoutService implements Service.LayoutService<DeviceMap.Map>  {
       output
     );
     solver.updateVariables();
-
     logger.info(`Device dimensions: ${output.pinColumns}, ${output.pinRows}`);
-    logger.info(`Solved level.a: ${layout.a.x.value()}, ${layout.a.y.value()}`);
-    logger.info(`Solved level.b: ${layout.b.x.value()}, ${layout.b.y.value()}`);
-    logger.info(`Solved aspectRatio: ${layout.b.x.value() / layout.b.y.value()}`);
-
+    logger.info(`Device bounds: ${layout.context.deviceBounds}`);
     layout.draw();
 
     return output;
@@ -225,24 +221,7 @@ class LayoutContext {
   /**
    * Output DeviceMap's bounds.
    */
-  public get deviceBounds() {
-    if (this._deviceBounds === null) {
-      throw new Error('Device bounds have not been set');
-    }
-    return this._deviceBounds;
-  }
-
-  /**
-   * Lazily set DeviceMap's bounds.
-   */
-  public set deviceBounds(bounds: RectangleLayout) {
-    if (this._deviceBounds !== null) {
-      throw new Error('Device bounds are already set');
-    }
-    this._deviceBounds = bounds;
-  }
-
-  private _deviceBounds: RectangleLayout | null = null;
+  public readonly deviceBounds: Coordinate.Cartesian2DRectangle;
 
   /**
    * Returns all known coordinate layouts.
@@ -257,11 +236,13 @@ class LayoutContext {
   constructor(solver: kiwi.Solver,
               map: SenseMap.Map,
               region: SenseMap.Region,
-              device: ColouredMap) {
+              device: ColouredMap,
+              deviceBounds: Coordinate.Cartesian2DRectangle) {
     this.solver = solver;
     this.map = map;
     this.region = region;
     this.device = device;
+    this.deviceBounds = deviceBounds;
   }
 
   /**
@@ -312,38 +293,34 @@ class CoordinateLayout extends BaseLayout {
     super(context);
     this.context.solver.addEditVariable(this.x, kiwi.Strength.medium);
     this.context.solver.addEditVariable(this.y, kiwi.Strength.medium);
-  }
 
-  /**
-   * Adds constraints to ensure points remain inside device bounds.
-   */
-  constrainToDeviceBounds() {
-    this.greaterOrEqual(this.x, this.context.deviceBounds.a.x);
-    this.greaterOrEqual(this.y, this.context.deviceBounds.a.y);
-    this.lessOrEqual(this.x, this.context.deviceBounds.b.x);
-    this.lessOrEqual(this.y, this.context.deviceBounds.b.y);
+    const origin = context.deviceBounds.origin;
+    const extent = context.deviceBounds.opposite;
+    this.greaterOrEqual(this.x, origin.x);
+    this.greaterOrEqual(this.y, origin.y);
+    this.lessOrEqual(this.x, extent.x);
+    this.lessOrEqual(this.y, extent.y);
   }
 
   /**
    * Adds relative constraints and suggested values based on a SenseMap point.
    */
   suggestFromSenseMapValues(mapPoint: Coordinate.Cartesian2DPoint): void {
-    const deviceBounds = this.context.deviceBounds;
+    const deviceOrigin = this.context.deviceBounds.origin;
+    const deviceExtent = this.context.deviceBounds.opposite;
     const mapBounds = this.context.region.bounds;
-
-    this.constrainToDeviceBounds();
 
     // Require relative position ratios to be the same as well
     const xRatio = (mapPoint.x - mapBounds.origin.x) / mapBounds.width;
     const yRatio = (mapPoint.y - mapBounds.origin.y) / mapBounds.height;
     this.equalTo(
-      deviceBounds.a.x.plus(this.x),
-      deviceBounds.b.x.multiply(xRatio),
+      this.x.plus(deviceOrigin.x),
+      deviceExtent.x * xRatio,
       kiwi.Strength.strong
     );
     this.equalTo(
-      deviceBounds.a.y.plus(this.y),
-      deviceBounds.b.y.multiply(yRatio),
+      this.y.plus(deviceOrigin.y),
+      deviceExtent.y * yRatio,
       kiwi.Strength.strong
     );
 
@@ -407,7 +384,7 @@ abstract class RectangleLayout extends BaseLayout {
 /**
  * Represents a complete SenseMap Region, using all non-label space on the device.
  */
-class RegionLayout extends RectangleLayout {
+class RegionLayout extends BaseLayout {
 
 
   private readonly segments: RectangleLayout[] = [];
@@ -416,9 +393,6 @@ class RegionLayout extends RectangleLayout {
               map: SenseMap.Map,
               region: SenseMap.Region,
               device: ColouredMap) {
-    super(new LayoutContext(solver, map, region, device));
-    this.context.deviceBounds = this;
-
     // NB! This currently assumes that both the input SenseMap Region
     // (such as a Level or a Room) and output DeviceMap are such that
     // that the lowest coordinate lies on the origin at (0,0), or is
@@ -443,24 +417,18 @@ class RegionLayout extends RectangleLayout {
     const deviceMaxX = device.pinColumns - 1;
     const deviceMaxY = device.pinRows - 1 - device.labelRows;
 
-    // Constrain the layout's lower point to the origin
-
-    this.equalTo(this.a.x, deviceMinX);
-    this.equalTo(this.a.y, deviceMinY);
-
-    // The upper point is the index of the opposite corner of the device
-
-    this.lessOrEqual(this.b.x, deviceMaxX);
-    this.equalTo(this.b.x, deviceMaxX, kiwi.Strength.strong);
-
-    this.lessOrEqual(this.b.y, deviceMaxY);
-    this.equalTo(this.b.y, deviceMaxY, kiwi.Strength.strong);
-
-    // The aspect ratio must remain the same
-
-    const aspectRatio = region.bounds.width / region.bounds.height;
-    logger.info(`Map aspect ratio: ${aspectRatio}`);
-    this.equalTo(this.b.x, this.b.y.multiply(aspectRatio));
+    super(
+      new LayoutContext(
+        solver,
+        map,
+        region,
+        device,
+        Coordinate.Cartesian2DRectangle.fromPoints(
+          new Coordinate.Cartesian2DPoint(deviceMinX, deviceMinY),
+          new Coordinate.Cartesian2DPoint(deviceMaxX, deviceMaxY)
+        )
+      )
+    );
 
     for (const segment of region.segments) {
       this.layoutSegment(segment);
@@ -515,8 +483,6 @@ abstract class SegmentLayout extends RectangleLayout {
     this.equalTo(this.b.x.plus(0.5), this.mapB.x);
     this.equalTo(this.b.y.plus(0.5), this.mapB.y);
 
-    this.a.constrainToDeviceBounds();
-    this.b.constrainToDeviceBounds();
   }
 
 }
