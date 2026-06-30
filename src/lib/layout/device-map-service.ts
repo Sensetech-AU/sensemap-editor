@@ -372,10 +372,9 @@ abstract class RectangleLayout extends BaseLayout {
     this.a = new CoordinateLayout(context);
     this.b = new CoordinateLayout(context);
 
-    // a's x & y must always be less than (XXX or equal?) to b's, but
-    // also should ideally remain at the same distance
-    //this.lessOrEqual(this.a.x, this.b.x);
-    //this.lessOrEqual(this.a.y, this.b.y);
+    // a's x & y must always be less than (XXX or equal?)
+    this.lessOrEqual(this.a.x, this.b.x);
+    this.lessOrEqual(this.a.y, this.b.y);
   }
 
 }
@@ -466,13 +465,14 @@ abstract class SegmentLayout extends RectangleLayout {
               segment: SenseMap.Segment) {
     super(context);
     this.segment = segment;
-    this.mapA = context.getCoordinateforSenseMapPoint(segment.line.a);
-    this.mapB = context.getCoordinateforSenseMapPoint(segment.line.b);
+
+    const bounds = segment.line.bounds;
+    this.mapA = context.getCoordinateforSenseMapPoint(bounds.origin);
+    this.mapB = context.getCoordinateforSenseMapPoint(bounds.opposite);
 
     // All of the three main segments are effectively two pins
     // thick. This is implemented by taking the SenseMap coordinates
-    // as the center of the resulting rectangle, with 1 pin of padding
-    // all around it.
+    // as the center of the resulting rectangle, with 1 pin of padding.
     //
     // So for each segment, create two more coordinates, constrain to
     // be the same values for the same coordinates, and the same
