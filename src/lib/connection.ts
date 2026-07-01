@@ -260,25 +260,9 @@ class SerialConnection extends BaseConnection {
       throw new Error(`${this} is not connected`);
     }
 
-    // XXX this won't work with the full-sized prototype, only the
-    // mini prototype.
-    const payload = new Uint8Array(map.pinRows);
-    for (let row = 0; row < map.pinRows; row++) {
-      // use unsigned right shift to convert acc into an unsigned int
-      let  acc = (0 >>> 0);
-      for (let col = 0; col < map.pinColumns; col++) {
-        // ditto here, then shift into the correct column
-        const pinBit = (
-          ((map.pins[(row * map.pinColumns) + col]? 1 : 0) >>> 0) << col
-        );
-        acc |= pinBit;
-      }
-      payload[row] = acc;
-    }
-
     await this.queuePacket(
       SerialConnection.MessageIds.Update,
-      payload,
+      toPayload(map)
     );
   }
 
@@ -450,6 +434,32 @@ class CheckSum {
 }
 
 
+function toUnsigned(n: number) {
+  if (n < 0) {
+    throw new Error('Cannot represent negative numbers as unsigned');
+  }
+  return n >>> 0;
+}
+
+
+function toPayload(map: DeviceMap.Map): Uint8Array {
+  // XXX this won't work with the full-sized prototype, only the
+  // mini prototype.
+  const payload = new Uint8Array(map.pinRows);
+  for (let row = 0; row < map.pinRows; row++) {
+    let acc = toUnsigned(0);
+    for (let col = 0; col < map.pinColumns; col++) {
+      const pinBit = (
+        toUnsigned(map.pins[(row * map.pinColumns) + col] ? 1 : 0) << col
+      );
+      acc |= pinBit;
+    }
+    payload[row] = acc;
+  }
+  return payload;
+}
+
+
 // The following async classes are a cleaned up version of this SO
 // answer:
 // https://stackoverflow.com/questions/50382553/asynchronous-bounded-queue-in-js-ts-using-async-await
@@ -503,3 +513,10 @@ class AsyncQueue<T> {
   }
 
 }
+
+
+export const _test = {
+  CheckSum,
+  toUnsigned,
+  toPayload
+};
