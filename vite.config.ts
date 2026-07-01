@@ -23,6 +23,14 @@ export default defineConfig({
       'ios17.2',
       'firefox121'
     ],
+    minify: 'terser',
+    terserOptions: {
+      mangle: {
+        // Keep class names intact because FloorPlan at least uses them to
+        // generate CSS class names, and many logging methods use them as well
+        keep_classnames: true
+      }
+    }
   },
   test: {
     globals: true,
