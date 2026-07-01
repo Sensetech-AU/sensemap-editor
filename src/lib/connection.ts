@@ -443,18 +443,25 @@ function toUnsigned(n: number) {
 
 
 function toPayload(map: DeviceMap.Map): Uint8Array {
-  // XXX this won't work with the full-sized prototype, only the
-  // mini prototype.
-  const payload = new Uint8Array(map.pinRows);
-  for (let row = 0; row < map.pinRows; row++) {
-    let acc = toUnsigned(0);
-    for (let col = 0; col < map.pinColumns; col++) {
-      const pinBit = (
-        toUnsigned(map.pins[(row * map.pinColumns) + col] ? 1 : 0) << col
-      );
-      acc |= pinBit;
+  const payload = new Uint8Array(
+    Math.ceil((map.pinColumns * map.pinRows) / 8)
+  );
+  let payloadRows = 0;
+  let accumulator = toUnsigned(0);
+  let accumulatorBits = 0;
+  for (const pin of map.pins) {
+    accumulator |= toUnsigned(pin ? 1 : 0) << accumulatorBits;
+    accumulatorBits++;
+
+    if (accumulatorBits == 8) {
+      payload[payloadRows] = accumulator;
+      accumulator = toUnsigned(0);
+      accumulatorBits = 0;
+      payloadRows++;
     }
-    payload[row] = acc;
+  }
+  if (accumulatorBits > 0) {
+    payload[payloadRows] = accumulator;
   }
   return payload;
 }

@@ -24,7 +24,7 @@ describe('toPayload', () => {
     expect(
       Connection._test.toPayload(map)
     ).toEqual(
-      new Uint8Array(7)
+      new Uint8Array(5)
     );
   });
 
@@ -46,8 +46,6 @@ describe('toPayload', () => {
     ).toEqual(
       new Uint8Array([
         0x1F,
-        0x00,
-        0x00,
         0x00,
         0x00,
         0x00,
@@ -73,13 +71,11 @@ describe('toPayload', () => {
       Connection._test.toPayload(map)
     ).toEqual(
       new Uint8Array([
-        0x01,
-        0x01,
-        0x01,
-        0x01,
-        0x01,
-        0x01,
-        0x01
+        parseWireBinary('10000100'),
+        parseWireBinary('00100001'),
+        parseWireBinary('00001000'),
+        parseWireBinary('01000010'),
+        parseWireBinary('00000000'),
       ])
     );
   });
@@ -108,13 +104,11 @@ describe('toPayload', () => {
       Connection._test.toPayload(map)
     ).toEqual(
       new Uint8Array([
-        0x10,
-        0x10,
-        0x10,
-        0x10,
-        0x10,
-        0x10,
-        0x10,
+        parseWireBinary('00001000'),
+        parseWireBinary('01000010'),
+        parseWireBinary('00010000'),
+        parseWireBinary('10000100'),
+        parseWireBinary('00100000'),
       ])
     );
   });
@@ -143,3 +137,11 @@ describe('CheckSum', () => {
     expect(check.value).toEqual(0x11);
   });
 });
+
+
+// The wire protocols LSB is the first one received, but in JS the LSB
+// is the right-most, so need to reverse wire binary to let JS's
+// parseInt work with it
+function parseWireBinary(binary: string): number {
+  return parseInt(binary.split('').reverse().join(''), 2);
+}
