@@ -155,10 +155,14 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
 
   private db: IDBDatabase | null = null;
 
-  public constructor(entityType: Base.Type<E>, dbName?: string) {
+  public constructor(entityType: Base.Type<E>,
+                     dbName?: string) {
     this.entityType = entityType;
     this.dbName = 'SensemapEditor' + (dbName || entityType.name);
-    this.entityStoreName = entityType.name;
+
+    const typeName = Base.StorageAdaptor.adaptorForClass(entityType).typeName;
+    const nameParts = typeName.split('.');
+    this.entityStoreName = nameParts[nameParts.length - 1];
   }
 
   public async initialise(factory: IDBFactory): Promise<void> {
