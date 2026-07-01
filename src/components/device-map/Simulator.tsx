@@ -35,6 +35,7 @@ export const Simulator: React.FunctionComponent<Props> = (
   const isReadonly = (onUpdate === undefined);
   const [paintState, setPaintState] = React.useState<State | null>(null);
   const device = React.useContext<Connection.Device | null>(App.DeviceContext);
+  const [seenPointerEvents, setSeenPointerEvents] = React.useState<number[]>([]);
 
   React.useEffect(() => {
     updateDevice(map);
@@ -60,7 +61,7 @@ export const Simulator: React.FunctionComponent<Props> = (
 
   function startPainting(x: number, y: number, state: State) {
     setPaintState(state);
-    paint(x, y, state);
+    //paint(x, y, state);
   }
 
   function paint(x: number, y: number, state?: State | null) {
@@ -144,18 +145,36 @@ export const Simulator: React.FunctionComponent<Props> = (
     return pinComponent;
   });
 
+  function onPointerDown(event: React.PointerEvent) {
+    if (!isReadonly) {
+      const seen = [...seenPointerEvents, event.pointerId];
+      if (seen.length > 1) {
+        // found a multi-touch event, so cancel painting
+        finishPaining();
+      }
+      setSeenPointerEvents(seen);
+    }
+  }
+
+  function onPointerUp(event: React.PointerEvent) {
+    if (!isReadonly) {
+      const seen = seenPointerEvents.filter(id => id != event.pointerId);
+      setSeenPointerEvents(seen);
+      finishPaining();
+    }
+  }
+
   function onPointerFinish(event: React.PointerEvent) {
     if (!isReadonly) {
       finishPaining();
-      event.preventDefault();
-      event.stopPropagation();
     }
   }
 
   return (
     <svg className={classNames.join(' ')}
          viewBox={viewBox}
-         onPointerUp={onPointerFinish}
+         onPointerDown={onPointerDown}
+         onPointerUp={onPointerUp}
          onPointerLeave={onPointerFinish}
          onPointerCancel={onPointerFinish}
          // prevent FF context menu from appearing on touch screens

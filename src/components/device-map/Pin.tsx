@@ -51,14 +51,14 @@ export const Pin: React.FunctionComponent<Props> = ({
   }
 
   function onPointerDown(event: React.PointerEvent) {
-    if (onStartPainting && event.pointerId == 0) {
+    if (onStartPainting) {
       onStartPainting(x, y, flip());
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
   }
 
-  function onPointerMove(event: React.PointerEvent) {
-    if (onPaint && event.pointerId == 0) {
+  function onPointerMove() {
+    if (onPaint) {
       onPaint(x, y);
     }
   }
@@ -79,6 +79,7 @@ export const Pin: React.FunctionComponent<Props> = ({
             className={classes.join(' ')}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
+            onPointerUp={onPointerMove}
             // prevent FF context menu from appearing on touch screens
             onContextMenu={(e) => { if (!isEditable) { e.preventDefault(); }}}/>
   );
