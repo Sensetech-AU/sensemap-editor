@@ -8,8 +8,8 @@ import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonSele
 import { Temporal } from 'temporal-polyfill-lite';
 
 import * as Connection from '../lib/connection';
-import * as DeviceMap from '../lib/model/devicemap';
-import * as SenseMap from '../lib/model/sensemap';
+import * as DeviceMap from '../lib/model/device-map';
+import * as SenseMap from '../lib/model/sense-map';
 import * as Storage from '../lib/storage';
 
 import { Welcome } from '../components/Welcome';

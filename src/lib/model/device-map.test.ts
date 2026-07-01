@@ -4,7 +4,7 @@
  */
 
 import * as Coordinate from './coordinate';
-import * as DeviceMap from './devicemap';
+import * as DeviceMap from './device-map';
 
 
 describe('Map', () => {

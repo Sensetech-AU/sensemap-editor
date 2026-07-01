@@ -7,7 +7,7 @@ import { IDBFactory } from 'fake-indexeddb';
 
 import * as Coordinate from './coordinate';
 import * as Demo from './demo';
-import * as SenseMap from './sensemap';
+import * as SenseMap from './sense-map';
 import * as Storage from '../storage';
 
 

@@ -5,7 +5,7 @@
 
 import * as Modelling from '@jscad/modeling';
 import * as Coordinate from '../model/coordinate';
-import * as DeviceMap from '../model/devicemap';
+import * as DeviceMap from '../model/device-map';
 import * as StlSerializer from '@jscad/stl-serializer';
 import { logger } from '../logging';
 

@@ -27,7 +27,7 @@ import {
 
 import { Temporal } from 'temporal-polyfill-lite';
 import { logger } from '../../lib/logging';
-import * as SenseMap from '../../lib/model/sensemap';
+import * as SenseMap from '../../lib/model/sense-map';
 import * as Storage from '../../lib/storage';
 
 

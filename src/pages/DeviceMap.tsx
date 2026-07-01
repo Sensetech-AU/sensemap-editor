@@ -18,7 +18,7 @@ import { AddMap } from '../components/device-map/AddMap';
 import { MapList } from '../components/device-map/MapList';
 import { MapView } from '../components/device-map/MapView';
 
-import * as Model from '../lib/model/devicemap';
+import * as Model from '../lib/model/device-map';
 import * as Storage from '../lib/storage';
 
 

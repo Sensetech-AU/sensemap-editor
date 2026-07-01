@@ -6,7 +6,7 @@
 import { logger } from '../logging';
 
 import * as Coordinate from './coordinate';
-import * as SenseMap from './sensemap';
+import * as SenseMap from './sense-map';
 
 
 enum PassageLevel {

@@ -18,7 +18,7 @@ import { AddMap } from '../components/sense-map/AddMap';
 import { MapList } from '../components/sense-map/MapList';
 import { MapView } from '../components/sense-map/MapView';
 
-import * as Model from '../lib/model/sensemap';
+import * as Model from '../lib/model/sense-map';
 import * as Storage from '../lib/storage';
 
 

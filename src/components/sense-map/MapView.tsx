@@ -24,8 +24,8 @@ import {
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
-import * as DeviceMap from '../../lib/model/devicemap';
-import * as SenseMap from '../../lib/model/sensemap';
+import * as DeviceMap from '../../lib/model/device-map';
+import * as SenseMap from '../../lib/model/sense-map';
 import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/uuid';
 

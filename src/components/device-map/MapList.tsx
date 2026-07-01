@@ -25,7 +25,7 @@ import {
   trashOutline
 } from 'ionicons/icons';
 
-import * as DeviceMap from '../../lib/model/devicemap';
+import * as DeviceMap from '../../lib/model/device-map';
 import * as Storage from '../../lib/storage';
 import { Temporal } from 'temporal-polyfill-lite';
 import { logger } from '../../lib/logging';

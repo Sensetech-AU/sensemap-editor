@@ -21,7 +21,7 @@ import {
 import { arrowBackOutline } from 'ionicons/icons';
 
 import * as Demo from '../../lib/model/demo';
-import * as Model from '../../lib/model/sensemap';
+import * as Model from '../../lib/model/sense-map';
 
 import "./AddMap.css";
 

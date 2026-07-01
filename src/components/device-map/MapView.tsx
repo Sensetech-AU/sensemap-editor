@@ -22,7 +22,7 @@ import {
 } from "react-zoom-pan-pinch";
 
 import { Simulator } from './Simulator';
-import * as Model from '../../lib/model/devicemap';
+import * as Model from '../../lib/model/device-map';
 import * as Storage from '../../lib/storage';
 import * as Solid from '../../lib/io/solid';
 import { UUID } from '../../lib/uuid';

@@ -3,7 +3,7 @@
  * All rights reserved.
  */
 
-import * as DeviceMap from './model/devicemap';
+import * as DeviceMap from './model/device-map';
 
 import { logger } from './logging';
 

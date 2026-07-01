@@ -5,7 +5,7 @@
 
 import React from 'react';
 
-import * as SenseMap from '../../lib/model/sensemap';
+import * as SenseMap from '../../lib/model/sense-map';
 import { UUID } from '../../lib/uuid';
 
 import './FloorPlan.css';
