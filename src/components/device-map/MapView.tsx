@@ -22,7 +22,7 @@ import {
 } from "react-zoom-pan-pinch";
 
 import { Simulator } from './Simulator';
-import * as Model from '../../lib/model/device-map';
+import * as DeviceMap from '../../lib/model/device-map';
 import * as Storage from '../../lib/storage';
 import * as Solid from '../../lib/io/solid';
 import { UUID } from '../../lib/uuid';
@@ -30,8 +30,8 @@ import { UUID } from '../../lib/uuid';
 import './MapView.css'
 
 interface Props {
-  store: Storage.Store<Model.Map>;
-  onUpdate: (map: Model.Map) => void;
+  store: Storage.Store<DeviceMap.Map>;
+  onUpdate: (map: DeviceMap.Map) => void;
   onBack: () => void;
 }
 
@@ -43,7 +43,7 @@ export const MapView: React.FunctionComponent<Props> = (
   { store, onUpdate, onBack }: Props
 ) => {
   const { id } = Router.useParams<Params>();
-  const [map, setMap] = React.useState<Model.Map | null>(null);
+  const [map, setMap] = React.useState<DeviceMap.Map | null>(null);
   const [isExporting, setIsExporting] = React.useState<boolean>(false);
 
   React.useEffect(() => {
