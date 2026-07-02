@@ -30,7 +30,10 @@ export default defineConfig({
         // generate CSS class names, and many logging methods use them as well
         keep_classnames: true
       }
-    }
+    },
+  },
+  worker: {
+    format: 'es'
   },
   test: {
     globals: true,
