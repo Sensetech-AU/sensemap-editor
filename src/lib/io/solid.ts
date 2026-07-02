@@ -64,7 +64,6 @@ export class DeviceMapExporter {
         const pinState = this.map.getPinState(
           new Coordinate.Cartesian2DPoint(pinX, pinY)
         )
-        logger.debug(`Constructing ${pinX}, ${pinY}: ${pinState}`);
 
         silos.push(
           Modelling.primitives.cylinder({
@@ -96,11 +95,15 @@ export class DeviceMapExporter {
       pinCentreY += DeviceMapExporter.PIN_CENTER_SPACING;
     }
 
+    logger.debug(`Solids constructed, generating final body solid`);
+
     const data = StlSerializer.serialize(
       {binary: true},
       //[Modelling.booleans.subtract(deviceBase, ...silos)].concat(pins)
       [deviceBase].concat(pins)
     );
+    logger.debug(`STL model generated`);
+
     return new Blob(data);
   }
 
