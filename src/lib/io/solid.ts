@@ -100,7 +100,7 @@ export class DeviceMapExporter {
     const data = StlSerializer.serialize(
       {binary: true},
       //[Modelling.booleans.subtract(deviceBase, ...silos)].concat(pins)
-      [deviceBase].concat(pins)
+      [Modelling.booleans.union(deviceBase, ...pins)]
     );
     logger.debug(`STL model generated`);
 
