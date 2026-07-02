@@ -4,15 +4,61 @@
  */
 
 import * as Modelling from '@jscad/modeling';
+import * as StlSerializer from '@jscad/stl-serializer';
+
 import * as Coordinate from '../model/coordinate';
 import * as DeviceMap from '../model/device-map';
-import * as StlSerializer from '@jscad/stl-serializer';
+import * as Json from '../json';
+import * as Model from '../model/base';
+
 import { logger } from '../logging';
 
+// NB This file is designed to be used as a dedicated Web Worker,
+// since rendering STL files can be slow and block the UI.
+
+
+export class WorkerResult {
+
+  model: Blob | null
+  message: string | null
+
+  constructor(model: Blob | null,
+              message?: string | null) {
+    this.model = model || null;
+    this.message = message || null;
+  }
+}
+
+
+self.onmessage = (e: MessageEvent<Json.Object>) => {
+  logger.debug(`Solid exporter worker received message: ${e}`);
+  const serialisedMap = e.data;
+
+  let map: DeviceMap.Map | null = null;
+  try {
+    map = Model.ClassStorageAdaptor.adaptorForClass(
+      DeviceMap.Map
+    ).unmarshalData(serialisedMap);
+  } catch (e) {
+    postMessage(new WorkerResult(null, `Not a DeviceMap: ${e}`));
+    throw e;
+  }
+
+  const exporter = new DeviceMapExporter(map);
+  try {
+    const model = exporter.convert();
+    postMessage(new WorkerResult(model));
+  } catch (e) {
+    postMessage(new WorkerResult(null, `STL model render failed: ${e}`));
+    throw e;
+  }
+};
+
+
 /**
- * Converts a DeviceMap to a 3D CAD model.
+ * Converts a DeviceMap to a 3D STL model.
  */
-export class DeviceMapExporter {
+class DeviceMapExporter {
 
   // All dimensions are in millimeters.
 

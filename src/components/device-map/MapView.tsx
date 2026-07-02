@@ -22,12 +22,14 @@ import {
 } from "react-zoom-pan-pinch";
 
 import { Simulator } from './Simulator';
+import * as Model from '../../lib/model/base';
 import * as DeviceMap from '../../lib/model/device-map';
 import * as Storage from '../../lib/storage';
 import * as Solid from '../../lib/io/solid';
 import { UUID } from '../../lib/uuid';
 
 import './MapView.css'
+import { logger } from '../../lib/logging';
 
 interface Props {
   store: Storage.Store<DeviceMap.Map>;
@@ -45,6 +47,7 @@ export const MapView: React.FunctionComponent<Props> = (
   const { id } = Router.useParams<Params>();
   const [map, setMap] = React.useState<DeviceMap.Map | null>(null);
   const [isExporting, setIsExporting] = React.useState<boolean>(false);
+  const exportWorker = React.useRef<Worker | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
@@ -70,20 +73,41 @@ export const MapView: React.FunctionComponent<Props> = (
   async function exportMap() {
     if (map != null) {
       setIsExporting(true);
-      const stlExporter = new Solid.DeviceMapExporter(map);
-      const model = stlExporter.convert();
-      const url = URL.createObjectURL(model);
-      const link = document.createElement('A') as HTMLAnchorElement;
-      link.style.display = 'none';
-      link.href = url;
-      link.download = `${map.name}.stl`;
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => {
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        setIsExporting(false);
-      }, 200);
+      const worker = new Worker(
+        new URL('../../lib/io/solid.ts', import.meta.url),
+        { type: 'module' },
+      );
+      worker.onmessage = (e: MessageEvent<Solid.WorkerResult>) => {
+        const result = e.data;
+        if (result.model != null) {
+          const url = URL.createObjectURL(result.model);
+          const link = document.createElement('A') as HTMLAnchorElement;
+          link.style.display = 'none';
+          link.href = url;
+          link.download = `${map.name}.stl`;
+          document.body.appendChild(link);
+          link.click();
+          setTimeout(() => {
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            setIsExporting(false);
+            exportWorker.current = null;
+          }, 200);
+        } else {
+          setIsExporting(false);
+          exportWorker.current = null;
+          logger.error(
+            `Worker failed to render STL file for export: ${result.message}`
+          );
+        }
+
+      };
+
+      const serialisedMap = Model.ClassStorageAdaptor.adaptorForClass(
+        DeviceMap.Map
+      ).marshalInstance(map)
+      worker.postMessage(serialisedMap);
+      exportWorker.current = worker;
     }
   }
 
