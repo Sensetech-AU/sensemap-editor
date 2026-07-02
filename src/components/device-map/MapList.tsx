@@ -24,15 +24,14 @@ import {
   checkmarkOutline,
   trashOutline
 } from 'ionicons/icons';
-
-import * as DeviceMap from '../../lib/model/device-map';
-import * as Storage from '../../lib/storage';
 import { Temporal } from 'temporal-polyfill-lite';
+
+import * as Context from '../../context';
+import * as DeviceMap from '../../lib/model/device-map';
 import { logger } from '../../lib/logging';
 
 
 type Props = {
-  store: Storage.Store<DeviceMap.Map>;
   maps: DeviceMap.Map[];
   onOpen: (map: DeviceMap.Map) => void;
   onNew: () => void;
@@ -40,14 +39,15 @@ type Props = {
   onBack: () => void;
 }
 
+
 export const MapList: React.FunctionComponent<Props> = ({
-  store,
   maps,
   onOpen,
   onNew,
   onDelete,
   onBack
 }: Props) => {
+  const app = React.useContext(Context.AppContext);
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
   const [selectedMaps, setSelectedMaps] = React.useState<DeviceMap.Map[]>([]);
   const [isImporting, setIsImporting] = React.useState<boolean>(false);
@@ -126,7 +126,7 @@ export const MapList: React.FunctionComponent<Props> = ({
         try {
           const json = await input.files[0].text();
           const marshalled = JSON.parse(json);
-          await store.import(marshalled);
+          await app.deviceMaps.import(marshalled);
           window.location.reload(); // Crappy but effective
         } catch (e) {
           logger.error(e);
@@ -144,7 +144,7 @@ export const MapList: React.FunctionComponent<Props> = ({
   async function exportMaps() {
     setIsExporting(true);
     const timestamp = Temporal.Now.plainDateTimeISO();
-    const jsonText = JSON.stringify(await store.export());
+    const jsonText = JSON.stringify(await app.deviceMaps.export());
     const jsonData = new TextEncoder().encode(jsonText.toWellFormed());
     const jsonBlob = new Blob([jsonData]);
     const jsonUrl = URL.createObjectURL(jsonBlob);

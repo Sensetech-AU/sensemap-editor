@@ -24,9 +24,9 @@ import {
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
+import * as Context from '../../context';
 import * as DeviceMap from '../../lib/model/device-map';
 import * as SenseMap from '../../lib/model/sense-map';
-import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/uuid';
 
 import { FloorPlan } from './FloorPlan';
@@ -36,18 +36,21 @@ import './MapView.css'
 
 
 interface Props {
-  store: Storage.Store<SenseMap.Map>;
   onUpdate: (map: SenseMap.Map) => void;
   onBack: () => void;
 }
+
 
 interface Params {
   id: UUID;
 }
 
-export const MapView: React.FunctionComponent<Props> = (
-  { store, onUpdate, onBack }: Props
-) => {
+
+export const MapView: React.FunctionComponent<Props> = ({
+  onUpdate,
+  onBack
+}: Props) => {
+  const app = React.useContext(Context.AppContext);
   const { id } = Router.useParams<Params>();
   const [
     senseMap,
@@ -68,7 +71,7 @@ export const MapView: React.FunctionComponent<Props> = (
     let ignore = false;
     async function init() {
       if (!ignore) {
-        const senseMap = await store.load(id);
+        const senseMap = await app.senseMaps.load(id);
         const deviceMap = new DeviceMap.Map(
             senseMap.name || '',
             DeviceMap.DefaultDimensions

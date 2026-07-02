@@ -21,29 +21,34 @@ import {
   TransformComponent,
 } from "react-zoom-pan-pinch";
 
-import { Simulator } from './Simulator';
+import * as Context from '../../context';
 import * as Model from '../../lib/model/base';
 import * as DeviceMap from '../../lib/model/device-map';
-import * as Storage from '../../lib/storage';
 import * as Solid from '../../lib/io/solid';
 import { UUID } from '../../lib/uuid';
-
-import './MapView.css'
 import { logger } from '../../lib/logging';
 
+import { Simulator } from './Simulator';
+
+import './MapView.css'
+
+
 interface Props {
-  store: Storage.Store<DeviceMap.Map>;
   onUpdate: (map: DeviceMap.Map) => void;
   onBack: () => void;
 }
+
 
 interface Params {
   id: UUID;
 }
 
-export const MapView: React.FunctionComponent<Props> = (
-  { store, onUpdate, onBack }: Props
-) => {
+
+export const MapView: React.FunctionComponent<Props> = ({
+  onUpdate,
+  onBack
+}: Props) => {
+  const app = React.useContext(Context.AppContext);
   const { id } = Router.useParams<Params>();
   const [map, setMap] = React.useState<DeviceMap.Map | null>(null);
   const [isExporting, setIsExporting] = React.useState<boolean>(false);
@@ -52,8 +57,9 @@ export const MapView: React.FunctionComponent<Props> = (
   React.useEffect(() => {
     let ignore = false;
     async function init() {
+      const map = await app.deviceMaps.load(id);
       if (!ignore) {
-        setMap(await store.load(id));
+        setMap(map);
       }
     }
     init();

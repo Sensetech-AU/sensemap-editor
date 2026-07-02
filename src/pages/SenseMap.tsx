@@ -14,19 +14,16 @@ import {
 }
 from '@ionic/react';
 
+import * as Context from '../context';
+import * as Model from '../lib/model/sense-map';
+
 import { AddMap } from '../components/sense-map/AddMap';
 import { MapList } from '../components/sense-map/MapList';
 import { MapView } from '../components/sense-map/MapView';
 
-import * as Model from '../lib/model/sense-map';
-import * as Storage from '../lib/storage';
 
-
-interface Props {
-  store: Storage.Store<Model.Map>;
-}
-
-export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
+export const SenseMap: React.FunctionComponent = () => {
+  const app = React.useContext(Context.AppContext);
   const [mapList, setMapListImp] = React.useState<Model.Map[]>([]);
   const history = useHistory();
 
@@ -34,7 +31,7 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
     let ignore = false;
     async function init() {
       if (!ignore) {
-        setMapList(await store.list());
+        setMapList(await app.senseMaps.list());
       }
     }
     init();
@@ -54,29 +51,28 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
   }
 
   async function addMap(map: Model.Map) {
-    await store.create(map);
-    setMapList(await store.list());
+    await app.senseMaps.create(map);
+    setMapList(await app.senseMaps.list());
     history.push(`/sense-map/map/${map.id}`);
   }
 
   async function updateMap(map: Model.Map) {
-    await store.update(map);
-    setMapList(await store.list());
+    await app.senseMaps.update(map);
+    setMapList(await app.senseMaps.list());
   }
 
   async function deleteMaps(maps: Model.Map[]) {
     for (const map of maps) {
-      await store.remove(map.id);
+      await app.senseMaps.remove(map.id);
     }
-    setMapList(await store.list());
+    setMapList(await app.senseMaps.list());
   }
 
   return (
     <IonPage className="sense-map-page">
       <IonRouterOutlet>
         <Route exact path={'/sense-map'}>
-           <MapList store={store}
-                    maps={mapList}
+           <MapList maps={mapList}
                     onOpen={showMap}
                     onNew={() => history.push("/sense-map/add")}
                     onDelete={deleteMaps}
@@ -87,8 +83,7 @@ export const SenseMap: React.FunctionComponent<Props> = ({ store }) => {
                   onCreate={addMap}/>
         </Route>
         <Route exact path={'/sense-map/map/:id'}>
-          <MapView store={store}
-                   onUpdate={updateMap}
+          <MapView onUpdate={updateMap}
                    onBack={() => history.push("/sense-map")}/>
         </Route>
      </IonRouterOutlet>

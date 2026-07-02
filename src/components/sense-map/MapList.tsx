@@ -25,14 +25,13 @@ import {
   trashOutline
 } from 'ionicons/icons';
 
+import * as Context from '../../context';
+import * as SenseMap from '../../lib/model/sense-map';
 import { Temporal } from 'temporal-polyfill-lite';
 import { logger } from '../../lib/logging';
-import * as SenseMap from '../../lib/model/sense-map';
-import * as Storage from '../../lib/storage';
 
 
 type Props = {
-  store: Storage.Store<SenseMap.Map>;
   maps: SenseMap.Map[];
   onOpen: (map: SenseMap.Map) => void;
   onNew: () => void;
@@ -40,14 +39,15 @@ type Props = {
   onBack: () => void;
 }
 
+
 export const MapList: React.FunctionComponent<Props> = ({
-  store,
   maps,
   onOpen,
   onNew,
   onDelete,
   onBack
 }: Props) => {
+  const app = React.useContext(Context.AppContext);
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
   const [selectedMaps, setSelectedMaps] = React.useState<SenseMap.Map[]>([]);
   const [isImporting, setIsImporting] = React.useState<boolean>(false);
@@ -119,7 +119,7 @@ export const MapList: React.FunctionComponent<Props> = ({
         try {
           const json = await input.files[0].text();
           const marshalled = JSON.parse(json);
-          await store.import(marshalled);
+          await app.senseMaps.import(marshalled);
           window.location.reload(); // Crappy but effective
         } catch (e) {
           logger.error(e);
@@ -137,7 +137,7 @@ export const MapList: React.FunctionComponent<Props> = ({
   async function exportMaps() {
     setIsExporting(true);
     const timestamp = Temporal.Now.plainDateTimeISO();
-    const jsonText = JSON.stringify(await store.export());
+    const jsonText = JSON.stringify(await app.senseMaps.export());
     const jsonData = new TextEncoder().encode(jsonText.toWellFormed());
     const jsonBlob = new Blob([jsonData]);
     const jsonUrl = URL.createObjectURL(jsonBlob);

@@ -15,21 +15,32 @@ import {
   IonItem
 } from '@ionic/react';
 
+import * as Context from '../context';
+import * as Base from '../lib/model/base';
 import * as DeviceMap from '../lib/model/device-map';
 import * as SenseMap from '../lib/model/sense-map';
+import * as Storage from '../lib/storage';
 
 import './Welcome.css';
 
 
-interface Props {
-  senseMaps: SenseMap.Map[] | null;
-  deviceMaps: DeviceMap.Map[] | null;
-}
 
-export const Welcome: React.FunctionComponent<Props> = (
-  { senseMaps, deviceMaps }
-) => {
+export const Welcome: React.FunctionComponent = () => {
+  const app = React.useContext(Context.AppContext);
   const history = Router.useHistory();
+  const [senseMaps, setSenseMaps] = React.useState<SenseMap.Map[]>([]);
+  const [deviceMaps, setDeviceMaps] = React.useState<DeviceMap.Map[]>([]);
+  const [deviceConfigs, setDeviceConfigs] = React.useState<Config[]>([]);
+
+  React.useEffect(
+    newListStoreUseEffectCallback(app.senseMaps, setSenseMaps), []
+  );
+  React.useEffect(
+    newListStoreUseEffectCallback(app.deviceMaps, setDeviceMaps), []
+  );
+  React.useEffect(
+    newListStoreUseEffectCallback(app.deviceConfigs, setDeviceConfigs), []
+  );
 
   let senseMapContent = (
     <>
@@ -101,25 +112,48 @@ export const Welcome: React.FunctionComponent<Props> = (
 
   return (
     <>
-    <IonCard>
-      <IonCardHeader>
-        <IonCardTitle>Sense Maps</IonCardTitle>
-        <IonCardSubtitle>Floor plan testing</IonCardSubtitle>
-      </IonCardHeader>
-      <IonCardContent>
-        { senseMapContent }
-      </IonCardContent>
-    </IonCard>
+      <IonCard>
+        <IonCardHeader>
+          <IonCardTitle>Sense Maps</IonCardTitle>
+          <IonCardSubtitle>Floor plan testing</IonCardSubtitle>
+        </IonCardHeader>
+        <IonCardContent>
+          { senseMapContent }
+        </IonCardContent>
+      </IonCard>
 
-    <IonCard>
-      <IonCardHeader>
-        <IonCardTitle>Device Maps</IonCardTitle>
-        <IonCardSubtitle>Device testing</IonCardSubtitle>
-      </IonCardHeader>
-      <IonCardContent>
-        { deviceMapContent }
-      </IonCardContent>
-    </IonCard>
+      <IonCard>
+        <IonCardHeader>
+          <IonCardTitle>Device Maps</IonCardTitle>
+          <IonCardSubtitle>Device testing</IonCardSubtitle>
+        </IonCardHeader>
+        <IonCardContent>
+          { deviceMapContent }
+        </IonCardContent>
+      </IonCard>
     </>
   );
 };
+
+
+function newListStoreUseEffectCallback<
+  E extends Base.Entity,
+  S extends Storage.Store<E>
+>(
+  store: S,
+  stateSetter: React.Dispatch<React.SetStateAction<E[]>>
+) {
+  return () => {
+    let ignore = false;
+    async function init() {
+      const entities = await store.list();
+      if (!ignore) {
+        stateSetter(entities);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }
+}
