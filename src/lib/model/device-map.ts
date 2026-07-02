@@ -42,11 +42,11 @@ export class Map extends Base.Entity {
   public readonly pinRows: number;
   public readonly pins: boolean[];
 
-  constructor(name: string, pinColumns: number, pinRows: number) {
+  constructor(name: string, dimensions: DeviceDimensions) {
     super(name);
-    this.pinColumns = pinColumns;
-    this.pinRows = pinRows;
-    this.pins = new Array(pinColumns * pinRows).fill(false);
+    this.pinColumns = dimensions.pinColumns;
+    this.pinRows = dimensions.pinRows;
+    this.pins = new Array(this.pinColumns * this.pinRows).fill(false);
   }
 
   /**

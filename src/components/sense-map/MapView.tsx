@@ -61,11 +61,7 @@ export const MapView: React.FunctionComponent<Props> = (
     deviceMap,
     setDeviceMap
   ] = React.useState<DeviceMap.Map>(
-    new DeviceMap.Map(
-      '',
-      DeviceMap.DefaultDimensions.pinColumns,
-      DeviceMap.DefaultDimensions.pinRows
-    )
+    new DeviceMap.Map('', DeviceMap.DefaultDimensions)
   );
 
   React.useEffect(() => {
@@ -75,8 +71,7 @@ export const MapView: React.FunctionComponent<Props> = (
         const senseMap = await store.load(id);
         const deviceMap = new DeviceMap.Map(
             senseMap.name || '',
-            DeviceMap.DefaultDimensions.pinColumns,
-            DeviceMap.DefaultDimensions.pinRows
+            DeviceMap.DefaultDimensions
         );
         if (deviceMap.canLabel) {
           deviceMap.drawLabel();
@@ -98,8 +93,7 @@ export const MapView: React.FunctionComponent<Props> = (
 
       const deviceMap = new DeviceMap.Map(
         senseMap.name || '',
-        DeviceMap.DefaultDimensions.pinColumns,
-        DeviceMap.DefaultDimensions.pinRows
+        DeviceMap.DefaultDimensions
       );
       if (deviceMap.canLabel) {
         deviceMap.drawLabel();

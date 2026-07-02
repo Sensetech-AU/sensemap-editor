@@ -67,7 +67,7 @@ export const DeviceMap: React.FunctionComponent<Props> = ({ store }) => {
     const dimensions: [number, number] = device != null
       ? [device.pinColumns, device.pinRows] : [0, 0];
 
-    const map = new Model.Map(name, ...dimensions);
+    const map = new Model.Map(name, new Model.DeviceDimensions(...dimensions));
     map.drawLabel();
 
     await store.create(map);

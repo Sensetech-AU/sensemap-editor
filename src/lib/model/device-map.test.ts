@@ -9,7 +9,10 @@ import * as DeviceMap from './device-map';
 
 describe('Map', () => {
   test('constructor', () => {
-    const map = new DeviceMap.Map('test constructor', 10, 20);
+    const map = new DeviceMap.Map(
+      'test constructor',
+      new DeviceMap.DeviceDimensions(10, 20)
+    );
     expect(map.name).toBe('test constructor');
     expect(map.pinColumns).toBe(10);
     expect(map.pinRows).toBe(20);
@@ -22,8 +25,7 @@ describe('Map', () => {
   test('drawLine', () => {
     const map = new DeviceMap.Map(
       'to-json',
-      DeviceMap.DefaultDimensions.pinColumns,
-      DeviceMap.DefaultDimensions.pinRows,
+      DeviceMap.DefaultDimensions
     );
     map.drawLine(
       new Coordinate.Cartesian2DLine(
@@ -79,7 +81,10 @@ describe('Map', () => {
   });
 
   test('toJson', () => {
-    const map = new DeviceMap.Map('to-json', 2, 4);
+    const map = new DeviceMap.Map(
+      'to-json',
+      new DeviceMap.DeviceDimensions(2, 4)
+    );
     expect(map.toJson()).toEqual(
       `{"__type_name":"Model.DeviceMap.Map","id":"${map.id}","name":"to-json","createdAt":${map.createdAt.epochMilliseconds},"updatedAt":${map.updatedAt.epochMilliseconds},"pinColumns":2,"pinRows":4,"pins":[false,false,false,false,false,false,false,false]}`
     );
