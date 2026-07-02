@@ -71,6 +71,7 @@ export class DeviceMapExporter {
             radius: DeviceMapExporter.PIN_DIAMETER / 2,
             height: DeviceMapExporter.PIN_HEIGHT,
             center: [pinCentreX, pinCentreY, pinCenterZ],
+            segments: 16
           })
         );
 
@@ -83,7 +84,8 @@ export class DeviceMapExporter {
               pinCentreY,
               pinState ? pinCenterZ + DeviceMapExporter.PIN_STROKE : pinCenterZ
             ],
-            roundRadius: DeviceMapExporter.PIN_TIP_FILLET_RADIUS
+            roundRadius: DeviceMapExporter.PIN_TIP_FILLET_RADIUS,
+            segments: 16
           })
         );
 
