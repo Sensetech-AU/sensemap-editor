@@ -30,13 +30,6 @@ export interface Store<E extends Base.Entity> {
   isInitialised: boolean;
 
   /**
-   * Initialises the store as an async operation.
-   *
-   * @throws {StorageError} if the store has already been initialised
-   */
-  initialise(factory: IDBFactory): Promise<void>;
-
-  /**
    * Closes, flushes and releases any resources held by the store.
    *
    * @throws {StorageError} if the store has not been initialised
@@ -165,6 +158,13 @@ export class IndexDbStore<E extends Base.Entity> implements Store<E> {
     this.entityStoreName = nameParts[nameParts.length - 1];
   }
 
+  /**
+   * Initialises the store as an async operation.
+   *
+   * @param factory - an IDBFactory implementation to use to create
+   * the underlying IndexDB database
+   * @throws {StorageError} if the store has already been initialised
+   */
   public async initialise(factory: IDBFactory): Promise<void> {
     const name = this.dbName;
     const version = IndexDbStore.IDB_VERSION;

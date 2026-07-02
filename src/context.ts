@@ -23,14 +23,28 @@ export class AppContextType {
   }
   private _isInitialised = false;
 
-  public readonly senseMaps: Storage.Store<SenseMap.Map>;
-  public readonly deviceMaps: Storage.Store<DeviceMap.Map>;
+  public get senseMaps(): Storage.Store<SenseMap.Map> {
+    return this._senseMaps;
+  }
+  private readonly _senseMaps: Storage.IndexDbStore<SenseMap.Map>;
+
+  public get deviceMaps(): Storage.Store<DeviceMap.Map> {
+    return this._deviceMaps;
+  }
+  private readonly _deviceMaps: Storage.IndexDbStore<DeviceMap.Map>;
+
   public readonly connectionManager: Connection.Manager | null;
 
 
   constructor() {
-    this.senseMaps = new Storage.IndexDbStore(SenseMap.Map, 'SenseMap');
-    this.deviceMaps = new Storage.IndexDbStore(DeviceMap.Map, 'DeviceMap');
+    this._senseMaps = new Storage.IndexDbStore(
+      SenseMap.Map,
+      'SenseMap'
+    );
+    this._deviceMaps = new Storage.IndexDbStore(
+      DeviceMap.Map,
+      'DeviceMap'
+    );
     this.connectionManager = navigator.serial !== undefined
       ? new Connection.Manager(globalThis.navigator.serial)
       : null
@@ -38,8 +52,8 @@ export class AppContextType {
 
   async _initialise(): Promise<void> {
     await Promise.all([
-      this.senseMaps.initialise(globalThis.indexedDB),
-      this.deviceMaps.initialise(globalThis.indexedDB)
+      this._senseMaps.initialise(globalThis.indexedDB),
+      this._deviceMaps.initialise(globalThis.indexedDB),
     ])
     this._isInitialised = true;
   }
