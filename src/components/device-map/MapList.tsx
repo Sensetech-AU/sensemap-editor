@@ -24,15 +24,15 @@ import {
   checkmarkOutline,
   trashOutline
 } from 'ionicons/icons';
-
-import * as DeviceMap from '../../lib/model/device-map';
-import * as Storage from '../../lib/storage';
 import { Temporal } from 'temporal-polyfill-lite';
+
+import * as Context from '../../context';
+import * as DeviceConfig from '../device-config/device-config';
+import * as DeviceMap from '../../lib/model/device-map';
 import { logger } from '../../lib/logging';
 
 
 type Props = {
-  store: Storage.Store<DeviceMap.Map>;
   maps: DeviceMap.Map[];
   onOpen: (map: DeviceMap.Map) => void;
   onNew: () => void;
@@ -40,18 +40,49 @@ type Props = {
   onBack: () => void;
 }
 
+
 export const MapList: React.FunctionComponent<Props> = ({
-  store,
   maps,
   onOpen,
   onNew,
   onDelete,
   onBack
 }: Props) => {
+  const app = React.useContext(Context.AppContext);
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
   const [selectedMaps, setSelectedMaps] = React.useState<DeviceMap.Map[]>([]);
+  const [
+    deviceConfigs,
+    setDeviceConfigs
+  ] = React.useState<Map<string,DeviceConfig.Config>>(new Map());
   const [isImporting, setIsImporting] = React.useState<boolean>(false);
   const [isExporting, setIsExporting] = React.useState<boolean>(false);
+
+  React.useEffect(() => {
+    let ignore = false;
+    async function init() {
+      const configs = await app.listDeviceConfigs();
+      if (!ignore) {
+        setDeviceConfigs(
+          new Map(
+            configs.map(
+              config => {
+                const dimensions = config.dimensions;
+                return [
+                  `${dimensions.pinColumns}x${dimensions.pinRows}`,
+                  config
+                ]
+              }
+            )
+          )
+        );
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   function toggleSelection(map: DeviceMap.Map) {
     if (isSelectionMode) {
@@ -73,7 +104,11 @@ export const MapList: React.FunctionComponent<Props> = ({
     onDelete(selectedMaps);
   }
 
-  const cards = maps.length == 0
+  function getDeviceConfig(map: DeviceMap.Map) {
+    return deviceConfigs.get(`${map.pinColumns}x${map.pinRows}`);
+  }
+
+  const cards = maps.length == 0 && deviceConfigs.size > 0
     ? (
       <IonItem button
                detail={true}
@@ -83,33 +118,27 @@ export const MapList: React.FunctionComponent<Props> = ({
       </IonItem>
     )
     : maps.map(
-    map => {
-      let device = 'Custom';
-      if (DeviceMap.DefaultDimensions.matches(map)) {
-        device = 'Full size';
-      } else if (DeviceMap.MiniDimensions.matches(map)) {
-        device = 'Mini';
-      }
-      let isSelected = selectedMaps.includes(map);
-      return (
-        <IonItem key={map.id}
-                 button
-                 lines="none"
-                 detail={!isSelectionMode}
-                 onClick={() => toggleSelection(map) }>
-          { isSelectionMode &&
-            <IonCheckbox slot="start"
-                         checked={isSelected}
-                         aria-label="Select map"/>
-          }
-          <IonLabel>
-            <p>
-              <b>{ map.name }</b>
-            </p>
-            <p>{ device }</p>
-          </IonLabel>
-        </IonItem>
-      );
+      map => {
+        let isSelected = selectedMaps.includes(map);
+        return (
+          <IonItem key={map.id}
+                   button
+                   lines="none"
+                   detail={!isSelectionMode}
+                   onClick={() => toggleSelection(map) }>
+            { isSelectionMode &&
+              <IonCheckbox slot="start"
+                           checked={isSelected}
+                           aria-label="Select map"/>
+            }
+            <IonLabel>
+              <p>
+                <b>{ map.name }</b>
+              </p>
+              <p>{ getDeviceConfig(map)?.name }</p>
+            </IonLabel>
+          </IonItem>
+        );
     }
   );
 
@@ -126,7 +155,7 @@ export const MapList: React.FunctionComponent<Props> = ({
         try {
           const json = await input.files[0].text();
           const marshalled = JSON.parse(json);
-          await store.import(marshalled);
+          await app.deviceMaps.import(marshalled);
           window.location.reload(); // Crappy but effective
         } catch (e) {
           logger.error(e);
@@ -144,7 +173,7 @@ export const MapList: React.FunctionComponent<Props> = ({
   async function exportMaps() {
     setIsExporting(true);
     const timestamp = Temporal.Now.plainDateTimeISO();
-    const jsonText = JSON.stringify(await store.export());
+    const jsonText = JSON.stringify(await app.deviceMaps.export());
     const jsonData = new TextEncoder().encode(jsonText.toWellFormed());
     const jsonBlob = new Blob([jsonData]);
     const jsonUrl = URL.createObjectURL(jsonBlob);

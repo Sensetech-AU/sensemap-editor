@@ -4,89 +4,77 @@
  */
 
 import React from 'react';
-import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonSelect, IonSelectOption, IonSpinner, IonTitle, IonToolbar } from '@ionic/react';
-import { Temporal } from 'temporal-polyfill-lite';
+import {
+  IonButton,
+  IonButtons,
+  IonContent,
+  IonHeader,
+  IonPage,
+  IonSelect,
+  IonSelectOption,
+  IonSpinner,
+  IonTitle,
+  IonToolbar
+} from '@ionic/react';
 
+import * as Context from '../context';
 import * as Connection from '../lib/connection';
-import * as DeviceMap from '../lib/model/device-map';
-import * as SenseMap from '../lib/model/sense-map';
-import * as Storage from '../lib/storage';
-
-import { Welcome } from '../components/Welcome';
-import './Home.css';
+import * as DeviceConfig from '../components/device-config/device-config';
 import { logger } from '../lib/logging';
 
+import { Welcome } from '../components/Welcome';
+
+import './Home.css';
+
 interface Props {
-  senseMapStore: Storage.Store<SenseMap.Map> | null;
-  deviceMapStore: Storage.Store<DeviceMap.Map> | null;
-  connectionManager: Connection.Manager | null;
   onSetDevice: (device: Connection.Device | null) => void;
 }
 
 export const DeviceContext = React.createContext<Connection.Device | null>(null);
 
 export const Home: React.FunctionComponent<Props> = ({
-  senseMapStore,
-  deviceMapStore,
-  connectionManager,
   onSetDevice
 }) => {
-  const [senseMapList, setSenseMapList] = React.useState<SenseMap.Map[]>([]);
-  const [deviceMapList, setDeviceMapList] = React.useState<DeviceMap.Map[]>([]);
-  const [device, setDevice] = React.useState<Connection.Device | null>(null);
-  const [deviceType, setDeviceType] = React.useState('device-mini');
-  const [isDeviceConnnecting, setDeviceConnecting] = React.useState(false);
+  const app = React.useContext(Context.AppContext);
+  const [
+    device,
+    setDevice
+  ] = React.useState<Connection.Device | null>(null);
+  const [
+    deviceConfig,
+    setDeviceConfig
+  ] = React.useState<DeviceConfig.Config | null>(null);
+  const [
+    deviceConfigs,
+    setDeviceConfigs
+  ] = React.useState<DeviceConfig.Config[]>([]);
+  const [
+    isDeviceConnnecting,
+    setDeviceConnecting
+  ] = React.useState(false);
 
   React.useEffect(() => {
     let ignore = false;
-    async function init(store: Storage.Store<SenseMap.Map>) {
+    async function init() {
+      const defaultConfig = await app.getDefaultConfig();
+      const configs = await app.listDeviceConfigs();
       if (!ignore) {
-        const maps = await store.list();
-        setSenseMapList(
-          maps.toSorted((a, b) => Temporal.Instant.compare(
-            b.updatedAt, a.updatedAt
-          ))
-        );
+        setDeviceConfig(defaultConfig);
+        setDeviceConfigs(configs);
       }
     }
-    if (senseMapStore != null) {
-      init(senseMapStore);
-    }
+    init();
     return () => {
       ignore = true;
     };
-  }, [senseMapStore]);
-
-  React.useEffect(() => {
-    let ignore = false;
-    async function init(store: Storage.Store<DeviceMap.Map>) {
-      if (!ignore) {
-        const maps = await store.list();
-        setDeviceMapList(
-          maps.toSorted((a, b) => Temporal.Instant.compare(
-            b.updatedAt, a.updatedAt
-          ))
-        );
-      }
-    }
-    if (deviceMapStore != null) {
-      init(deviceMapStore);
-    }
-    return () => {
-      ignore = true;
-    };
-  }, [deviceMapStore]);
+  }, []);
 
   async function connectToDevice() {
     setDeviceConnecting(true);
     try {
-      if (connectionManager != null) {
-        let configuration = DeviceMap.DefaultDimensions;
-        if (deviceType == 'device-mini') {
-          configuration = DeviceMap.MiniDimensions;
-        }
-        const devices = await connectionManager.enumerateDevices(
-          configuration
+      if (app.connectionManager != null && deviceConfig != null) {
+        const devices = await app.connectionManager.enumerateDevices(
+          deviceConfig.dimensions
         );
         if (devices.length > 0) {
           const device = devices[0];
@@ -114,15 +102,21 @@ export const Home: React.FunctionComponent<Props> = ({
   }
 
   let connectionButton: React.JSX.Element | null = null;
-  if (connectionManager != null) {
+  if (app.connectionManager != null) {
+    const options = deviceConfigs.map(
+      config => (
+        <IonSelectOption key={config.id}
+                         value={config}>{config.name}</IonSelectOption>
+      )
+    );
     connectionButton = (device == null || !device.connection.isOpen)
       ? (
         <>
-          <IonSelect aria-label="Device type"
-                     value={deviceType}
-                     onIonChange={e => setDeviceType(e.detail.value)}>
-            <IonSelectOption value="device-full-size">Full prototype</IonSelectOption>
-            <IonSelectOption value="device-mini">Mini prototype</IonSelectOption>
+          <IonSelect aria-label="Device configuration"
+                     compareWith={(a, b) => a.id == b.id}
+                     value={deviceConfig}
+                     onIonChange={e => setDeviceConfig(e.detail.value)}>
+            { options }
           </IonSelect>
           <IonButton fill="outline" onClick={() => connectToDevice()}>
             Connect { isDeviceConnnecting ? <IonSpinner/> : null }
@@ -148,7 +142,7 @@ export const Home: React.FunctionComponent<Props> = ({
         </IonToolbar>
       </IonHeader>
       <IonContent color="light" className="ion-padding">
-        <Welcome senseMaps={senseMapList} deviceMaps={deviceMapList}/>
+        <Welcome/>
       </IonContent>
     </IonPage>
   );

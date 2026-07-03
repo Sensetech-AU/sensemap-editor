@@ -24,9 +24,10 @@ import {
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
+import * as Context from '../../context';
+import * as DeviceConfig from '../device-config/device-config';
 import * as DeviceMap from '../../lib/model/device-map';
 import * as SenseMap from '../../lib/model/sense-map';
-import * as Storage from '../../lib/storage';
 import { UUID } from '../../lib/uuid';
 
 import { FloorPlan } from './FloorPlan';
@@ -36,18 +37,21 @@ import './MapView.css'
 
 
 interface Props {
-  store: Storage.Store<SenseMap.Map>;
   onUpdate: (map: SenseMap.Map) => void;
   onBack: () => void;
 }
+
 
 interface Params {
   id: UUID;
 }
 
-export const MapView: React.FunctionComponent<Props> = (
-  { store, onUpdate, onBack }: Props
-) => {
+
+export const MapView: React.FunctionComponent<Props> = ({
+  onUpdate,
+  onBack
+}: Props) => {
+  const app = React.useContext(Context.AppContext);
   const { id } = Router.useParams<Params>();
   const [
     senseMap,
@@ -57,33 +61,20 @@ export const MapView: React.FunctionComponent<Props> = (
     selectedLevel,
     setSelectedLevel
   ] = React.useState<SenseMap.Level | null>(null);
+
+  const [
+    deviceConfig,
+    setDeviceConfig
+  ] = React.useState<DeviceConfig.Config | null>(null);
   const [
     deviceMap,
     setDeviceMap
-  ] = React.useState<DeviceMap.Map>(
-    new DeviceMap.Map(
-      '',
-      DeviceMap.DefaultDimensions.pinColumns,
-      DeviceMap.DefaultDimensions.pinRows
-    )
-  );
+  ] = React.useState<DeviceMap.Map | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
     async function init() {
       if (!ignore) {
-        const senseMap = await store.load(id);
-        const deviceMap = new DeviceMap.Map(
-            senseMap.name || '',
-            DeviceMap.DefaultDimensions.pinColumns,
-            DeviceMap.DefaultDimensions.pinRows
-        );
-        if (deviceMap.canLabel) {
-          deviceMap.drawLabel();
-        }
-        setSenseMap(senseMap);
-        setSelectedLevel(senseMap.levels[0]);
-        setDeviceMap(deviceMap);
       }
     }
     init();
@@ -92,14 +83,38 @@ export const MapView: React.FunctionComponent<Props> = (
     };
   }, [id]);
 
+  React.useEffect(() => {
+    let ignore = false;
+    async function init() {
+      const senseMap = await app.senseMaps.load(id);
+      const defaultConfig = await app.getDefaultConfig();
+      const deviceMap = new DeviceMap.Map(
+        senseMap.name || '',
+        defaultConfig.dimensions
+      );
+      if (deviceMap.canLabel) {
+        deviceMap.drawLabel();
+      }
+      if (!ignore) {
+        setSenseMap(senseMap);
+        setSelectedLevel(senseMap.levels[0]);
+        setDeviceConfig(defaultConfig);
+        setDeviceMap(deviceMap);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   function setName(name: string | null) {
-    if (senseMap != null) {
+    if (senseMap != null && deviceConfig != null) {
       senseMap.name = name;
 
       const deviceMap = new DeviceMap.Map(
         senseMap.name || '',
-        DeviceMap.DefaultDimensions.pinColumns,
-        DeviceMap.DefaultDimensions.pinRows
+        deviceConfig.dimensions
       );
       if (deviceMap.canLabel) {
         deviceMap.drawLabel();

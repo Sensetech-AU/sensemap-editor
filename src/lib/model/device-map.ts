@@ -42,11 +42,11 @@ export class Map extends Base.Entity {
   public readonly pinRows: number;
   public readonly pins: boolean[];
 
-  constructor(name: string, pinColumns: number, pinRows: number) {
+  constructor(name: string, dimensions: DeviceDimensions) {
     super(name);
-    this.pinColumns = pinColumns;
-    this.pinRows = pinRows;
-    this.pins = new Array(pinColumns * pinRows).fill(false);
+    this.pinColumns = dimensions.pinColumns;
+    this.pinRows = dimensions.pinRows;
+    this.pins = new Array(this.pinColumns * this.pinRows).fill(false);
   }
 
   /**
@@ -266,10 +266,6 @@ export class DeviceDimensions {
   }
 
 }
-
-export const DefaultDimensions = new DeviceDimensions(24, 38);
-export const MiniDimensions = new DeviceDimensions(5, 7);
-
 
 
 class MapAdaptor extends Base.EntityStorageAdaptor<Map> {

@@ -5,8 +5,17 @@
 
 import React from 'react';
 import { Redirect, Route } from 'react-router-dom';
-import { IonApp, IonRouterOutlet, setupIonicReact } from '@ionic/react';
-import { IonReactRouter } from '@ionic/react-router';
+import {
+  IonApp,
+  IonContent,
+  IonLoading,
+  IonPage,
+  IonRouterOutlet,
+  setupIonicReact
+} from '@ionic/react';
+import {
+  IonReactRouter
+} from '@ionic/react-router';
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/react/css/core.css';
@@ -30,114 +39,83 @@ import '@ionic/react/css/palettes/dark.system.css';
 /* Theme variables */
 import './theme/variables.css';
 
-import * as Connection from './lib/connection';
-import * as DeviceMap from './lib/model/device-map';
-import * as SenseMap from './lib/model/sense-map';
-import * as Storage from './lib/storage';
-
-import { Home } from './pages/Home';
-import { DeviceMap as DeviceMapPage } from './pages/DeviceMap';
-import { SenseMap as SenseMapPage } from './pages/SenseMap';
-import { logger } from './lib/logging';
-
 // Call before any other React/Ionic code is executed
 setupIonicReact();
 
-declare global {
-  var serial: Serial | undefined;
-}
+import * as Context from './context';
+import * as Connection from './lib/connection';
 
-export const DeviceContext = React.createContext<Connection.Device | null>(null);
+import { Home } from './pages/Home';
+import { DeviceConfig as DeviceConfigPage } from './pages/DeviceConfig';
+import { DeviceMap as DeviceMapPage } from './pages/DeviceMap';
+import { SenseMap as SenseMapPage } from './pages/SenseMap';
+
+import { logger } from './lib/logging';
+
 
 export const App: React.FunctionComponent = () => {
-  const [senseMapStore, setSenseMapStore] =
-    React.useState<Storage.Store<SenseMap.Map> | null>(null);
-  const [deviceMapStore, setDeviceMapStore] =
-    React.useState<Storage.Store<DeviceMap.Map> | null>(null);
-  const [connectionManager, setConnectionManager] =
-    React.useState<Connection.Manager | null>(
-      navigator.serial !== undefined
-        ? new Connection.Manager(navigator.serial)
-        : null
-    );
-  const [device, setDevice] =
-    React.useState<Connection.Device | null>(null);
-
-  logger.info(`Have Web Serial support: ${connectionManager != null}`);
+  const rawContext = React.useContext(Context.AppContext);
+  const [context, setContext] = React.useState<Context.AppContextType | null>(
+    null
+  );
+  const [device, setDevice] = React.useState<Connection.Device | null>(
+    null
+  );
 
   React.useEffect(() => {
-    const store = new Storage.IndexDbStore<SenseMap.Map>(
-      SenseMap.Map,
-      'SenseMap'
-    );
     let ignore = false;
-
     async function init() {
-      if (!ignore && !store.isInitialised) {
-        logger.info(`Initialising SenseMap store`);
-        await store.initialise(window.indexedDB);
+      logger.info('Initialising app context');
+      if (!rawContext.isInitialised) {
+        await rawContext._initialise();
       }
+      logger.info(
+        `Have Web Serial support: ${rawContext.connectionManager != null}`
+      );
       if (!ignore) {
-        setSenseMapStore(store);
+        setContext(rawContext);
       }
     }
     init();
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [rawContext]);
 
-  React.useEffect(() => {
-    const store = new Storage.IndexDbStore<DeviceMap.Map>(
-      DeviceMap.Map,
-      'DeviceMap'
+  const content = (context == null)
+    ? (
+      <IonPage>
+        <IonContent color="light" className="ion-padding">
+          <IonLoading message="Initialising..."/>
+        </IonContent>
+      </IonPage>
+    ) : (
+      <Context.AppContext value={context}>
+        <IonReactRouter>
+          <IonRouterOutlet>
+            <Route exact path="/home">
+              <Home onSetDevice={setDevice}/>
+            </Route>
+            <Route exact path="/">
+              <Redirect to="/home" />
+            </Route>
+            <Route path="/sense-map">
+              <Context.DeviceContext value={device}>
+                <SenseMapPage/>
+              </Context.DeviceContext>
+            </Route>
+            <Route path="/device-map">
+              <Context.DeviceContext value={device}>
+                <DeviceMapPage/>
+              </Context.DeviceContext>
+            </Route>
+            <Route path="/device-config">
+              <DeviceConfigPage/>
+            </Route>
+          </IonRouterOutlet>
+        </IonReactRouter>
+      </Context.AppContext>
     );
-    let ignore = false;
 
-    async function init() {
-      if (!ignore && !store.isInitialised) {
-        logger.info(`Initialising DeviceMap store`);
-        await store.initialise(window.indexedDB);
-      }
-      if (!ignore) {
-        setDeviceMapStore(store);
-      }
-    }
-    init();
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  return (
-    <IonApp>
-      <IonReactRouter>
-        <IonRouterOutlet>
-          <Route exact path="/home">
-            <Home senseMapStore={senseMapStore}
-                  deviceMapStore={deviceMapStore}
-                  connectionManager={connectionManager}
-                  onSetDevice={setDevice}/>
-          </Route>
-          <Route exact path="/">
-            <Redirect to="/home" />
-          </Route>
-          <Route path="/sense-map">
-            { senseMapStore != null &&
-              <DeviceContext value={device}>
-                <SenseMapPage store={senseMapStore}/>
-              </DeviceContext>
-            }
-          </Route>
-          <Route path="/device-map">
-            { deviceMapStore != null &&
-              <DeviceContext value={device}>
-                <DeviceMapPage store={deviceMapStore}/>
-              </DeviceContext>
-            }
-          </Route>
-        </IonRouterOutlet>
-      </IonReactRouter>
-    </IonApp>
-  )
+  return <IonApp>{content}</IonApp>
 };

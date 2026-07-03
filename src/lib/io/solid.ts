@@ -62,12 +62,12 @@ class DeviceMapExporter {
 
   // All dimensions are in millimeters.
 
-  private static DEVICE_WIDTH = 65;
-  private static DEVICE_HEIGHT = 100;
+  private static DEFAULT_DEVICE_WIDTH = 65;
+  private static DEFAULT_DEVICE_HEIGHT = 100;
   private static DEVICE_DEPTH = 16;
   private static DEVICE_EDGE_RADIUS = 1.5; // guessed
-  private static DEVICE_HORIZONTAL_PADDING = (this.DEVICE_WIDTH - 57.5) / 2;
-  private static DEVICE_VERTICAL_PADDING = (this.DEVICE_HEIGHT - 92.5) / 2;
+  private static DEVICE_HORIZONTAL_PADDING = (this.DEFAULT_DEVICE_WIDTH - 57.5) / 2;
+  private static DEVICE_VERTICAL_PADDING = (this.DEFAULT_DEVICE_HEIGHT - 92.5) / 2;
 
   private static PIN_DIAMETER = 1.5;
   private static PIN_HEIGHT = 5; // XXX this has no basis in reality
@@ -78,23 +78,28 @@ class DeviceMapExporter {
   public readonly map: DeviceMap.Map;
 
   public constructor(map: DeviceMap.Map) {
-    if (!DeviceMap.DefaultDimensions.matches(map)) {
-      throw new Error('Only standard devices are supported');
-    }
     this.map = map;
   }
 
   public convert(): Blob {
     logger.info(`Constructing solids for device ${this.map.name}`);
+    const deviceWidth = (
+      ((this.map.pinColumns - 1) * DeviceMapExporter.PIN_CENTER_SPACING) +
+        (DeviceMapExporter.DEVICE_HORIZONTAL_PADDING * 2)
+    );
+    const deviceHeight = (
+      ((this.map.pinRows - 1) * DeviceMapExporter.PIN_CENTER_SPACING) +
+        (DeviceMapExporter.DEVICE_VERTICAL_PADDING * 2)
+    );
     let deviceBase = Modelling.primitives.roundedCuboid({
       size: [
-        DeviceMapExporter.DEVICE_WIDTH,
-        DeviceMapExporter.DEVICE_HEIGHT,
+        deviceWidth,
+        deviceHeight,
         DeviceMapExporter.DEVICE_DEPTH,
       ],
       center: [
-        -DeviceMapExporter.DEVICE_WIDTH / 2,
-        DeviceMapExporter.DEVICE_HEIGHT / 2,
+        -deviceWidth / 2,
+        deviceHeight / 2,
         -DeviceMapExporter.DEVICE_DEPTH / 2
       ],
       roundRadius: DeviceMapExporter.DEVICE_EDGE_RADIUS

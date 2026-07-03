@@ -5,10 +5,11 @@
 
 import React from 'react';
 
-import * as App from '../../App';
+import * as Context from '../../context';
 import * as Coordinate from '../../lib/model/coordinate';
 import * as Connection from '../../lib/connection';
 import * as DeviceMap from '../../lib/model/device-map';
+import { logger } from '../../lib/logging';
 
 import {
   Pin,
@@ -18,7 +19,6 @@ import {
   borderStroke,
   borderPadding
 } from './Pin';
-import { logger } from '../../lib/logging';
 
 import './Simulator.css';
 
@@ -33,9 +33,15 @@ export const Simulator: React.FunctionComponent<Props> = (
   { map, onUpdate }: Props
 ) => {
   const isReadonly = (onUpdate === undefined);
-  const [paintState, setPaintState] = React.useState<State | null>(null);
-  const device = React.useContext<Connection.Device | null>(App.DeviceContext);
-  const [seenPointerEvents, setSeenPointerEvents] = React.useState<number[]>([]);
+  const [paintState, setPaintState] = React.useState<State | null>(
+    null
+  );
+  const device = React.useContext<Connection.Device | null>(
+    Context.DeviceContext
+  );
+  const [seenPointerEvents, setSeenPointerEvents] = React.useState<number[]>(
+    []
+  );
 
   React.useEffect(() => {
     updateDevice(map);
@@ -45,13 +51,6 @@ export const Simulator: React.FunctionComponent<Props> = (
   }, [device, map]);
 
   const classNames = [ "simulator-device" ];
-  if (DeviceMap.DefaultDimensions.matches(map)) {
-    classNames.push('standard-device');
-  } else if (DeviceMap.MiniDimensions.matches(map)) {
-    classNames.push('mini-device');
-  } else {
-    classNames.push('custom-device');
-  }
   if (paintState != null) {
     classNames.push('painting');
   }
