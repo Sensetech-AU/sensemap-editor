@@ -24,15 +24,15 @@ export class LayoutService implements Service.LayoutService<DeviceMap.Map>  {
   }
 
   /**
-   * Transforms a SenseMap Level into a DeviceMap.
+   * Transforms a SenseMap region into a DeviceMap.
    *
    * @returns a promise that will resolve to a DeviceMap
    * representation of the input SenseMap.
-   * @param owner map that owns the given level
-   * @param input - level to be converted
+   * @param owner map that owns the given region
+   * @param input - region to be converted
    */
-  public async layoutLevel(source: SenseMap.Map,
-                           input: SenseMap.Level): Promise<DeviceMap.Map> {
+  public async layoutRegion(source: SenseMap.Map,
+                            input: SenseMap.Region): Promise<DeviceMap.Map> {
     const name = (source.levels[0] === input ? source.name : input.name) || '';
     const output = new DeviceMap.Map(name || '', this.dimensions);
     if (output.canLabel) {

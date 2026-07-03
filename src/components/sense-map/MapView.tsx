@@ -146,7 +146,7 @@ export const MapView: React.FunctionComponent<Props> = ({
     if (region != null && map != null && config != null) {
       const service = new DeviceMapLayout.LayoutService(config.dimensions);
       setDeviceMap(
-        await service.layoutLevel(map, region as SenseMap.Level)
+        await service.layoutRegion(map, region)
       );
     }
     setSelectedRegion(region);
