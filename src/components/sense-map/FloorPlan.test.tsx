@@ -14,14 +14,14 @@ describe('FloorPlan', () => {
 
   test('Renders Piper Street Ground Floor', () => {
     const result = render(
-      <FloorPlan map={piperSt} level={piperSt.levels[0]} />
+      <FloorPlan region={piperSt.levels[0]} />
     );
     expect(result.baseElement).toBeDefined();
   });
 
   test('Renders Piper Street Upper Floor', () => {
     const result = render(
-      <FloorPlan map={piperSt} level={piperSt.levels[1]} />
+      <FloorPlan region={piperSt.levels[1]} />
     );
     expect(result.baseElement).toBeDefined();
   });

@@ -61,6 +61,14 @@ export const MapView: React.FunctionComponent<Props> = ({
     selectedLevel,
     setSelectedLevel
   ] = React.useState<SenseMap.Level | null>(null);
+  const [
+    selectedRoom,
+    setSelectedRoom
+  ] = React.useState<SenseMap.Room | null>(null);
+  const [
+    selectedRegion,
+    setSelectedRegion
+  ] = React.useState<SenseMap.Region | null>(null);
 
   const [
     deviceConfig,
@@ -88,18 +96,11 @@ export const MapView: React.FunctionComponent<Props> = ({
     async function init() {
       const senseMap = await app.senseMaps.load(id);
       const defaultConfig = await app.getDefaultConfig();
-      const deviceMap = new DeviceMap.Map(
-        senseMap.name || '',
-        defaultConfig.dimensions
-      );
-      if (deviceMap.canLabel) {
-        deviceMap.drawLabel();
-      }
       if (!ignore) {
-        setSenseMap(senseMap);
-        setSelectedLevel(senseMap.levels[0]);
         setDeviceConfig(defaultConfig);
-        setDeviceMap(deviceMap);
+        setSenseMap(senseMap);
+        selectLevel(senseMap.levels[0]);
+        displayRegion(senseMap.levels[0], senseMap, defaultConfig);
       }
     }
     init();
@@ -111,18 +112,49 @@ export const MapView: React.FunctionComponent<Props> = ({
   function setName(name: string | null) {
     if (senseMap != null && deviceConfig != null) {
       senseMap.name = name;
+      onUpdate(senseMap);
+      displayRegion(selectedRegion);
+    }
+  }
 
+  function selectLevel(level: SenseMap.Level | null) {
+    setSelectedLevel(level);
+    setSelectedRoom(null);
+    displayRegion(level);
+  }
+
+  function selectRoom(room: SenseMap.Room | null) {
+    // if the given room is already selected, zoom out to the overview instead
+    if (room != null && room != selectedRoom) {
+      setSelectedRoom(room);
+      displayRegion(room);
+    } else {
+      setSelectedRoom(null);
+      displayRegion(selectedLevel);
+    }
+  }
+
+  function displayRegion(region: SenseMap.Region | null,
+                         map?: SenseMap.Map | null,
+                         config?: DeviceConfig.Config | null) {
+    if (map === undefined) {
+      map = senseMap;
+    }
+    if (config === undefined) {
+      config = deviceConfig;
+    }
+    if (region != null && map != null && config != null) {
+      let name = map.levels[0] == region ? map.name : region.name;
       const deviceMap = new DeviceMap.Map(
-        senseMap.name || '',
-        deviceConfig.dimensions
+        name || '',
+        config.dimensions
       );
       if (deviceMap.canLabel) {
         deviceMap.drawLabel();
       }
-
-      onUpdate(senseMap);
       setDeviceMap(deviceMap);
     }
+    setSelectedRegion(region);
   }
 
   const levelItems = senseMap != null
@@ -130,6 +162,17 @@ export const MapView: React.FunctionComponent<Props> = ({
       <IonSelectOption key={l.id} value={l}>{ l.name }</IonSelectOption>
     ))
     : null;
+  const roomItems = [
+    <IonSelectOption key={''} value={null}>Overview</IonSelectOption>
+  ];
+  if (selectedLevel != null) {
+    roomItems.splice(
+      1, 0,
+      ...selectedLevel.rooms.map(r => (
+        <IonSelectOption key={r.id} value={r}>{ r.name }</IonSelectOption>
+      ))
+    );
+  }
 
   return (
     <>
@@ -148,7 +191,7 @@ export const MapView: React.FunctionComponent<Props> = ({
           <IonButtons slot="end">
             <IonSelect aria-label="Level"
                        value={selectedLevel}
-                       onIonChange={e => setSelectedLevel(e.detail.value)}>
+                       onIonChange={e => selectLevel(e.detail.value)}>
               { levelItems }
             </IonSelect>
           </IonButtons>
@@ -158,15 +201,21 @@ export const MapView: React.FunctionComponent<Props> = ({
         <IonGrid>
           <IonRow>
             <IonCol size="12" size-md="6">
-              <IonCard className="map-panel">
-                <IonCardContent>
-                  {senseMap != null && selectedLevel != null
-                    ? <FloorPlan map={senseMap}
-                                 level={selectedLevel}
-                                 onUpdate={onUpdate}/>
-                    : null }
-                </IonCardContent>
-              </IonCard>
+              {senseMap != null && selectedRegion != null &&
+                <>
+                  <IonCard className="map-panel">
+                    <IonCardContent>
+                      <IonSelect aria-label="Room"
+                                 value={selectedRoom}
+                                 onIonChange={e => selectRoom(e.detail.value)}>
+                       { roomItems }
+                      </IonSelect>
+                      <FloorPlan region={selectedRegion}
+                                 onSelect={selectRoom}/>
+                    </IonCardContent>
+                  </IonCard>
+                </>
+              }
             </IonCol>
             <IonCol size="12" size-md="6">
               <IonCard className="map-panel">
