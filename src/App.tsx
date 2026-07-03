@@ -46,6 +46,7 @@ import * as Context from './context';
 import * as Connection from './lib/connection';
 
 import { Home } from './pages/Home';
+import { DeviceConfig as DeviceConfigPage } from './pages/DeviceConfig';
 import { DeviceMap as DeviceMapPage } from './pages/DeviceMap';
 import { SenseMap as SenseMapPage } from './pages/SenseMap';
 
@@ -107,6 +108,9 @@ export const App: React.FunctionComponent = () => {
               <Context.DeviceContext value={device}>
                 <DeviceMapPage/>
               </Context.DeviceContext>
+            </Route>
+            <Route path="/device-config">
+              <DeviceConfigPage/>
             </Route>
           </IonRouterOutlet>
         </IonReactRouter>
