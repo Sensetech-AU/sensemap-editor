@@ -267,10 +267,6 @@ export class DeviceDimensions {
 
 }
 
-export const DefaultDimensions = new DeviceDimensions(24, 38);
-export const MiniDimensions = new DeviceDimensions(5, 7);
-
-
 
 class MapAdaptor extends Base.EntityStorageAdaptor<Map> {
 

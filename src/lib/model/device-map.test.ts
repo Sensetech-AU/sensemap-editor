@@ -25,7 +25,7 @@ describe('Map', () => {
   test('drawLine', () => {
     const map = new DeviceMap.Map(
       'to-json',
-      DeviceMap.DefaultDimensions
+      new DeviceMap.DeviceDimensions(24, 38)
     );
     map.drawLine(
       new Coordinate.Cartesian2DLine(
