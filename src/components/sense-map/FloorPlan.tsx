@@ -13,19 +13,19 @@ import { logger } from '../../lib/logging';
 
 
 interface Props {
-  map: SenseMap.Map;
-  level: SenseMap.Level;
-  onUpdate?: (map: SenseMap.Map) => void;
+  region: SenseMap.Region;
+  onSelect?: (room: SenseMap.Room) => void;
 }
 
 interface Params {
   id: UUID;
 }
 
-export const FloorPlan: React.FunctionComponent<Props> = (
-  { map, level, onUpdate }: Props
-) => {
-  const levelBounds = level.bounds;
+export const FloorPlan: React.FunctionComponent<Props> = ({
+  region,
+  onSelect
+}: Props) => {
+  const levelBounds = region.bounds;
   const levelPadding = 10;
   const levelViewBox = [
     levelBounds.origin.x - levelPadding,
@@ -34,7 +34,7 @@ export const FloorPlan: React.FunctionComponent<Props> = (
     levelBounds.height + (levelPadding * 2)
   ].join(' ');
 
-  const handles = [...level.segments].reduce<React.JSX.Element[]>(
+  const handles = [...region.segments].reduce<React.JSX.Element[]>(
     (list, segment) => {
       const line = segment.line;
       const classNames = [
@@ -61,7 +61,7 @@ export const FloorPlan: React.FunctionComponent<Props> = (
     []
   );
 
-  const segments = [...level.segments].map(
+  const segments = [...region.segments].map(
     segment => {
       logger.debug(`Adding line for ${segment}`);
       const line = segment.line;
@@ -83,22 +83,25 @@ export const FloorPlan: React.FunctionComponent<Props> = (
     }
   );
 
-  const rooms = [...level.rooms].map(
+  const rooms = (region instanceof SenseMap.Level)
+    ? [ ...region.rooms]
+    : [ region as SenseMap.Room ];
+  const roomPolys = rooms.map(
     room => {
       logger.debug(`Adding polygon for ${room}`);
       const points = room.points().map(p => p.x + ',' + p.y).join(' ');
       const classNames = ['region', room.constructor.name.toLowerCase()];
       return (
-        <polygon
-        className={classNames.join(' ')}
-        key={room.id}
-        points={points}/>
+        <polygon key={room.id}
+                 className={classNames.join(' ')}
+                 onPointerUp={onSelect ? () => onSelect(room) : undefined}
+                 points={points}/>
       );
     }
   );
   return (
     <svg viewBox={levelViewBox} className="sensemap" role="img">
-      { rooms }
+      { roomPolys }
       { segments }
       { handles }
     </svg>
