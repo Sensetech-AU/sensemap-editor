@@ -443,9 +443,26 @@ class RegionLayout extends BaseLayout {
     }
   }
 
-
   private layoutSegment(segment: SenseMap.Segment): void {
-    let layout = new WallSegmentLayout(this.context, segment)
+    let layout;
+    if (segment instanceof SenseMap.Wall) {
+      layout = new WallSegmentLayout(this.context, segment)
+    } else if (segment instanceof SenseMap.Window) {
+      layout = new LabelledSegmentLayout(
+        this.context,
+        segment,
+        Braille.getEnglishCell('w')
+      );
+    } else if (segment instanceof SenseMap.Passage) {
+      layout = new LabelledSegmentLayout(
+        this.context,
+        segment,
+        Braille.getEnglishCell('d')
+      );
+    } else {
+      throw new Error(`Unhanded segment type: ${segment.constructor.name}`);
+    }
+
     this.segments.push(layout);
   }
 
@@ -494,6 +511,171 @@ class WallSegmentLayout extends SegmentLayout {
     const b = this.b.toDevicePoint();
     const rect = Coordinate.Cartesian2DRectangle.fromPoints(a, b);
     this.context.device.drawRectangle(rect, true);
+  }
+
+}
+
+
+/**
+ * A rectangle layout that has a cantered BrailleLayout.
+ *
+ * The BrailleLayout is centred with respect to this layout's `a` and
+ * `b, but may be larger than the rectangle formed by these.
+ */
+class LabelledSegmentLayout extends SegmentLayout {
+
+  public readonly label: RectangleLayout;
+  public readonly centre: CoordinateLayout;
+
+  constructor(context: LayoutContext,
+              segment: SenseMap.Segment,
+              label: Braille.BrailleCell) {
+    super(context, segment);
+    this.label = new BorderLayout(
+      this.context,
+      new BrailleLayout(this.context, label),
+      false,
+      false
+    );
+
+    // Since Braille cells are 2x3, also need to be padded, we won't
+    // always be able to centre them exactly, and for thin rect's
+    // (think 2-pin wide walls or 1-pin wide fixutres) the cell will
+    // actually be higher and/or wider than the rect, and may stick
+    // out on one side or the other.
+    //
+    // So rather than messaging around with all the different cases
+    // that entails, determine a centre point and constrain both outer
+    // labelled rect and label rect to that.
+
+    this.centre = new CoordinateLayout(this.context);
+
+    // Centre point must always be the centre of the this rect's bounds
+    this.equalTo(
+      this.mapA.x.plus(this.mapB.x.minus(this.mapA.x).divide(2)),
+      this.centre.x
+    );
+    this.equalTo(
+      this.mapA.y.plus(this.mapB.y.minus(this.mapA.y).divide(2)),
+      this.centre.y
+    );
+
+    // Label's rect must always include the centre
+    this.greaterOrEqual(this.centre.x, this.label.a.x);
+    this.greaterOrEqual(this.centre.y, this.label.a.y);
+    this.lessOrEqual(this.centre.x, this.label.b.x);
+    this.lessOrEqual(this.centre.y, this.label.b.y);
+
+    // Label's rect should be centred, but okay if not.
+    this.equalTo(
+      this.centre.x,
+      this.label.a.x.plus(this.label.b.x.minus(this.label.a.x).divide(2)),
+      kiwi.Strength.strong
+    );
+    this.equalTo(
+      this.centre.y,
+      this.label.a.y.plus(this.label.b.y.minus(this.label.a.y).divide(2)),
+      kiwi.Strength.strong
+    );
+  }
+
+  draw(): void {
+    this.label.draw();
+  }
+
+}
+
+
+/**
+ * A 2x3 rectangle displacing a Braille cell.
+ */
+class BrailleLayout extends RectangleLayout {
+
+  public readonly cell: Braille.BrailleCell;
+
+  constructor(context: LayoutContext,
+              cell: Braille.BrailleCell) {
+    super(context);
+    this.cell = cell;
+
+    // Braille cells are always 2x3, so ensure a and b are always that
+    // far apart, but the points are inclusive, so subtract 1 from
+    // each dimension
+    this.equalTo(this.a.x.plus(2 - 1), this.b.x);
+    this.equalTo(this.a.y.plus(3 - 1), this.b.y);
+  }
+
+  draw(): void {
+    this.context.device.drawCell(this.cell, this.a.toDevicePoint());
+  }
+}
+
+
+/**
+ * A rectangle layout that can contain another rectangle layout.
+ */
+abstract class ContainerLayout extends RectangleLayout {
+
+  public readonly inner: RectangleLayout;
+
+  constructor(context: LayoutContext,
+              inner: RectangleLayout) {
+    super(context);
+    this.inner = inner;
+
+    // This rect's a must be less than the inner's, and b larger than
+    // the inner's.
+    this.lessOrEqual(this.a.x, inner.a.x);
+    this.lessOrEqual(this.a.y, inner.a.y);
+    this.greaterOrEqual(this.b.x, inner.b.x);
+    this.greaterOrEqual(this.b.y, inner.b.y);
+  }
+
+  draw(): void {
+    this.inner.draw()
+  }
+
+}
+
+
+/**
+ * A container layout with a collapsible border of pins around it.
+ */
+class BorderLayout extends ContainerLayout {
+
+  public filled: boolean;
+  public required: boolean;
+
+  constructor(context: LayoutContext,
+              inner: RectangleLayout,
+              filled: boolean,
+              required: boolean) {
+    super(context, inner);
+    this.filled = filled;
+    this.required = required;
+
+    if (!required) {
+      // This rect's bounds must not be more than 1 pin away from that
+      // of the inner rect's
+      this.greaterOrEqual(this.a.x.plus(1), inner.a.x);
+      this.greaterOrEqual(this.a.y.plus(1), inner.a.y);
+      this.lessOrEqual(this.b.x.minus(1), inner.b.x);
+      this.lessOrEqual(this.b.y.minus(1), inner.b.y);
+
+      // It would be nice if they were exactly 1 pin away, but it's okay
+      // if its not
+      this.greaterOrEqual(this.a.x.plus(1), inner.a.x, kiwi.Strength.medium);
+      this.greaterOrEqual(this.a.y.plus(1), inner.a.y, kiwi.Strength.medium);
+      this.lessOrEqual(this.b.x.minus(1), inner.b.x, kiwi.Strength.medium);
+      this.lessOrEqual(this.b.y.minus(1), inner.b.y, kiwi.Strength.medium);
+    } else {
+      // This rect's bounds must be 1 pin away from that of the inner
+      // rect's, unless it's along an edge
+      this.equalTo(this.a.x.plus(1), inner.a.x);
+      this.equalTo(this.a.y.plus(1), inner.a.y);
+      this.equalTo(this.b.x.minus(1), inner.b.x);
+      this.equalTo(this.b.y.minus(1), inner.b.y);
+    }
   }
 
 }
