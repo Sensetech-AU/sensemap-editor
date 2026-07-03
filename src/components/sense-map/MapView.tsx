@@ -75,6 +75,10 @@ export const MapView: React.FunctionComponent<Props> = ({
     setDeviceConfig
   ] = React.useState<DeviceConfig.Config | null>(null);
   const [
+    deviceConfigs,
+    setDeviceConfigs
+  ] = React.useState<DeviceConfig.Config[] | null>([]);
+  const [
     deviceMap,
     setDeviceMap
   ] = React.useState<DeviceMap.Map | null>(null);
@@ -96,8 +100,10 @@ export const MapView: React.FunctionComponent<Props> = ({
     async function init() {
       const senseMap = await app.senseMaps.load(id);
       const defaultConfig = await app.getDefaultConfig();
+      const allConfig = await app.listDeviceConfigs();
       if (!ignore) {
         setDeviceConfig(defaultConfig);
+        setDeviceConfigs(allConfig);
         setSenseMap(senseMap);
         selectLevel(senseMap.levels[0]);
         displayRegion(senseMap.levels[0], senseMap, defaultConfig);
@@ -132,6 +138,11 @@ export const MapView: React.FunctionComponent<Props> = ({
       setSelectedRoom(null);
       displayRegion(selectedLevel);
     }
+  }
+
+  function selectConfig(config: DeviceConfig.Config) {
+    setDeviceConfig(config);
+    displayRegion(selectedRegion, senseMap, config);
   }
 
   function displayRegion(region: SenseMap.Region | null,
@@ -173,6 +184,11 @@ export const MapView: React.FunctionComponent<Props> = ({
       ))
     );
   }
+  const configItems = deviceConfigs
+    ? deviceConfigs.map(c => (
+      <IonSelectOption key={c.id} value={c}>{ c.name }</IonSelectOption>
+    ))
+    : null;
 
   return (
     <>
@@ -220,6 +236,12 @@ export const MapView: React.FunctionComponent<Props> = ({
             <IonCol size="12" size-md="6">
               <IonCard className="map-panel">
                 <IonCardContent>
+                  <IonSelect aria-label="Device config"
+                             compareWith={(a, b) => a.id == b.id}
+                             value={deviceConfig}
+                             onIonChange={e => selectConfig(e.detail.value)}>
+                    { configItems }
+                  </IonSelect>
                   {deviceMap != null
                     ? <Simulator map={deviceMap}/>
                     : null }
