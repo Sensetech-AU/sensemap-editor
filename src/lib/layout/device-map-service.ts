@@ -478,10 +478,10 @@ abstract class SegmentLayout extends RectangleLayout {
     // be the same values for the same coordinates, and the same
     // relative magnitude apart as in the SenseMap.
 
-    this.equalTo(this.a.x.minus(0.5), this.mapA.x);
-    this.equalTo(this.a.y.minus(0.5), this.mapA.y);
-    this.equalTo(this.b.x.plus(0.5), this.mapB.x);
-    this.equalTo(this.b.y.plus(0.5), this.mapB.y);
+    this.equalTo(this.a.x, this.mapA.x);
+    this.equalTo(this.a.y, this.mapA.y);
+    this.equalTo(this.b.x.minus(1), this.mapB.x);
+    this.equalTo(this.b.y.minus(1), this.mapB.y);
 
   }
 
