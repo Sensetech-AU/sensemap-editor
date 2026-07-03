@@ -25,6 +25,7 @@ import {
 import { arrowBackOutline } from 'ionicons/icons';
 
 import * as Context from '../../context';
+import * as DeviceConfig from '../device-config/device-config';
 import * as DeviceMap from '../../lib/model/device-map';
 import * as SenseMap from '../../lib/model/sense-map';
 import { UUID } from '../../lib/uuid';
@@ -60,28 +61,20 @@ export const MapView: React.FunctionComponent<Props> = ({
     selectedLevel,
     setSelectedLevel
   ] = React.useState<SenseMap.Level | null>(null);
+
+  const [
+    deviceConfig,
+    setDeviceConfig
+  ] = React.useState<DeviceConfig.Config | null>(null);
   const [
     deviceMap,
     setDeviceMap
-  ] = React.useState<DeviceMap.Map>(
-    new DeviceMap.Map('', DeviceMap.DefaultDimensions)
-  );
+  ] = React.useState<DeviceMap.Map | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
     async function init() {
       if (!ignore) {
-        const senseMap = await app.senseMaps.load(id);
-        const deviceMap = new DeviceMap.Map(
-            senseMap.name || '',
-            DeviceMap.DefaultDimensions
-        );
-        if (deviceMap.canLabel) {
-          deviceMap.drawLabel();
-        }
-        setSenseMap(senseMap);
-        setSelectedLevel(senseMap.levels[0]);
-        setDeviceMap(deviceMap);
       }
     }
     init();
@@ -90,13 +83,38 @@ export const MapView: React.FunctionComponent<Props> = ({
     };
   }, [id]);
 
+  React.useEffect(() => {
+    let ignore = false;
+    async function init() {
+      const senseMap = await app.senseMaps.load(id);
+      const defaultConfig = await app.getDefaultConfig();
+      const deviceMap = new DeviceMap.Map(
+        senseMap.name || '',
+        defaultConfig.dimensions
+      );
+      if (deviceMap.canLabel) {
+        deviceMap.drawLabel();
+      }
+      if (!ignore) {
+        setSenseMap(senseMap);
+        setSelectedLevel(senseMap.levels[0]);
+        setDeviceConfig(defaultConfig);
+        setDeviceMap(deviceMap);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
   function setName(name: string | null) {
-    if (senseMap != null) {
+    if (senseMap != null && deviceConfig != null) {
       senseMap.name = name;
 
       const deviceMap = new DeviceMap.Map(
         senseMap.name || '',
-        DeviceMap.DefaultDimensions
+        deviceConfig.dimensions
       );
       if (deviceMap.canLabel) {
         deviceMap.drawLabel();

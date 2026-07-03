@@ -21,8 +21,9 @@ import * as DeviceMap from '../lib/model/device-map';
 import * as SenseMap from '../lib/model/sense-map';
 import * as Storage from '../lib/storage';
 
-import './Welcome.css';
+import { Config } from '../components/device-config/device-config';
 
+import './Welcome.css';
 
 
 export const Welcome: React.FunctionComponent = () => {
@@ -110,6 +111,16 @@ export const Welcome: React.FunctionComponent = () => {
     );
   }
 
+  const deviceConfigContent = (
+    <IonItem key={'all'}
+             button
+             detail={true}
+             lines="none"
+             onClick={() => history.push('/device-config')}>
+      View all
+    </IonItem>
+  );
+
   return (
     <>
       <IonCard>
@@ -129,6 +140,16 @@ export const Welcome: React.FunctionComponent = () => {
         </IonCardHeader>
         <IonCardContent>
           { deviceMapContent }
+        </IonCardContent>
+      </IonCard>
+
+      <IonCard>
+        <IonCardHeader>
+          <IonCardTitle>Device Configs</IonCardTitle>
+          <IonCardSubtitle>Device configuration</IonCardSubtitle>
+        </IonCardHeader>
+        <IonCardContent>
+          { deviceConfigContent }
         </IonCardContent>
       </IonCard>
     </>

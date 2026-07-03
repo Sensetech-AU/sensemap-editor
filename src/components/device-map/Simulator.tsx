@@ -51,13 +51,6 @@ export const Simulator: React.FunctionComponent<Props> = (
   }, [device, map]);
 
   const classNames = [ "simulator-device" ];
-  if (DeviceMap.DefaultDimensions.matches(map)) {
-    classNames.push('standard-device');
-  } else if (DeviceMap.MiniDimensions.matches(map)) {
-    classNames.push('mini-device');
-  } else {
-    classNames.push('custom-device');
-  }
   if (paintState != null) {
     classNames.push('painting');
   }

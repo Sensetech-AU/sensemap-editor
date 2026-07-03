@@ -15,6 +15,7 @@ import {
 from '@ionic/react';
 
 import * as Context from '../context';
+import * as DeviceConfig from '../components/device-config/device-config';
 import * as Model from '../lib/model/device-map';
 
 import { AddMap } from '../components/device-map/AddMap';
@@ -50,20 +51,8 @@ export const DeviceMap: React.FunctionComponent = () => {
     history.push(`/device-map/map/${map.id}`);
   }
 
-  async function addMap(name: string, deviceType: string) {
-    let device: Model.DeviceDimensions | null = null;
-    switch (deviceType) {
-      case 'device-full-size':
-        device = Model.DefaultDimensions;
-        break;
-      case 'device-mini':
-        device = Model.MiniDimensions;
-        break;
-    }
-    const dimensions: [number, number] = device != null
-      ? [device.pinColumns, device.pinRows] : [0, 0];
-
-    const map = new Model.Map(name, new Model.DeviceDimensions(...dimensions));
+  async function addMap(name: string, config: DeviceConfig.Config) {
+    const map = new Model.Map(name, config.dimensions);
     map.drawLabel();
 
     await app.deviceMaps.create(map);

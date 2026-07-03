@@ -22,17 +22,59 @@ import {
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
+import * as Context from '../../context';
+import * as DeviceConfig from '../device-config/device-config';
+
+
 type Props = {
   onBack: () => void;
-  onCreate: (name: string, device: string) => void;
+  onCreate: (name: string, config: DeviceConfig.Config) => void;
 }
+
 
 export const AddMap: React.FunctionComponent<Props> = (
   { onBack, onCreate }: Props
 ) => {
+  const app = React.useContext(Context.AppContext);
   const [name, setName] = React.useState('');
-  const [device, setDevice] = React.useState('device-full-size');
-  const complete = (name.trim() != '') && (device.trim() != '');
+  const [
+    deviceConfig,
+    setDeviceConfig
+  ] = React.useState<DeviceConfig.Config | null>(null);
+  const [
+    deviceConfigs,
+    setDeviceConfigs
+  ] = React.useState<DeviceConfig.Config[]>([]);
+  const complete = (name.trim() != '') && (deviceConfig != null);
+
+  React.useEffect(() => {
+    let ignore = false;
+    async function init() {
+      const defaultConfig = await app.getDefaultConfig();
+      const configs = await app.listDeviceConfigs();
+      if (!ignore) {
+        setDeviceConfig(defaultConfig);
+        setDeviceConfigs(configs);
+      }
+    }
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  function create() {
+    if (complete) {
+      onCreate(name, deviceConfig);
+    }
+  }
+
+  const options = deviceConfigs.map(
+    config => (
+      <IonSelectOption key={config.id}
+                       value={config}>{config.name}</IonSelectOption>
+    )
+  );
   return (
     <>
       <IonHeader>
@@ -57,12 +99,12 @@ export const AddMap: React.FunctionComponent<Props> = (
                           placeholder="Home"/>
               </IonItem>
               <IonItem>
-                <IonSelect label="Device type"
+                <IonSelect label="Device config"
                            labelPlacement="stacked"
-                           value={device}
-                           onIonChange={e => setDevice(e.detail.value)}>
-                  <IonSelectOption value="device-full-size">Full prototype</IonSelectOption>
-                  <IonSelectOption value="device-mini">Mini prototype</IonSelectOption>
+                           compareWith={(a, b) => a.id == b.id}
+                           value={deviceConfig}
+                           onIonChange={e => setDeviceConfig(e.detail.value)}>
+                  { options }
                 </IonSelect>
               </IonItem>
             </IonList>
@@ -71,8 +113,8 @@ export const AddMap: React.FunctionComponent<Props> = (
         <IonCard>
           <IonCardContent>
             <IonButton expand="block"
-              disabled={!complete}
-              onClick={() => onCreate(name, device)}>Create Map</IonButton>
+                       disabled={!complete}
+                       onClick={() => create()}>Create Map</IonButton>
           </IonCardContent>
         </IonCard>
       </IonContent>
