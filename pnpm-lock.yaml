@@ -20,6 +20,9 @@ importers:
       '@jscad/stl-serializer':
         specifier: ^2.1.23
         version: 2.1.23
+      '@lume/kiwi':
+        specifier: ^0.4.4
+        version: 0.4.4
       '@types/react-router':
         specifier: ^5.1.20
         version: 5.1.20
@@ -928,6 +931,9 @@ packages:
 
   '@jscad/stl-serializer@2.1.23':
     resolution: {integrity: sha512-bSaz2hte30ig2kT1ogBQIjQVGD0Nu1dDyQ4q+fHBFKKmJ8A7ximnFZj7hgQegm3XUD6pSE5KwzPWspCyRWQ5kA==}
+
+  '@lume/kiwi@0.4.4':
+    resolution: {integrity: sha512-ie0YTKgiZqD4TXlJ4eUbfi4UEoKs6YlLRYNTfPm5eUXwfudTBmPRs7Qcxz2SWKDpVTwThv3sWG6zwtyAA0nPpw==}
 
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
@@ -4299,6 +4305,8 @@ snapshots:
     dependencies:
       '@jscad/array-utils': 2.1.4
       '@jscad/modeling': 2.13.0
+
+  '@lume/kiwi@0.4.4': {}
 
   '@pinojs/redact@0.4.0': {}
 

@@ -155,8 +155,10 @@ export class Map extends Base.Entity {
   /**
    * Set a specific point, raised or lowered.
    *
-   * @param line - line to be drawn
-   * @throws {RangeError} if the given coordinate are out of bounds
+   * @param cell - cell to be drawn
+   * @param at - location of the point closest to the origin to draw
+   * the first cell dot
+   * @throws {RangeError} if any of the cells dots are drawn out of bounds
    */
   public drawPoint(point: Coordinate.Cartesian2DPoint, state: boolean) {
     logger.debug(`${this}.drawPoint(${point}, ${state})`);

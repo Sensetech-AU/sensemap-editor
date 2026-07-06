@@ -16,7 +16,6 @@ export const borderPadding = pinSpacing * 2;
 
 export enum State {
   Down = 'down',
-  Intermediate = 'intr',
   Up = 'up'
 };
 
@@ -26,6 +25,7 @@ type Props = {
   y: number;
   state: State;
   isEditable: boolean;
+  colour?: string;
   onStartPainting?: (x: number, y: number, state: State) => void;
   onPaint?: (x: number, y: number) => void;
 }
@@ -36,6 +36,7 @@ export const Pin: React.FunctionComponent<Props> = ({
   y,
   state,
   isEditable,
+  colour,
   onStartPainting,
   onPaint
 }: Props) => {
@@ -43,8 +44,6 @@ export const Pin: React.FunctionComponent<Props> = ({
     switch (state) {
       case State.Down:
         return State.Up;
-      case State.Intermediate:
-        return State.Down;
       case State.Up:
         return State.Down;
     }
@@ -63,6 +62,9 @@ export const Pin: React.FunctionComponent<Props> = ({
     }
   }
 
+  const style = {
+    fill: colour
+  };
   const classes = ['simulator-pin', state];
   if (!isEditable) {
     classes.push('read-only');
@@ -73,10 +75,11 @@ export const Pin: React.FunctionComponent<Props> = ({
   const cx = borderSpace + pinSpacing + (x * pinOffset);
   const cy = borderSpace + pinSpacing + (y * pinOffset);
   return (
-    <circle cx={cx}
+    <circle style={style}
+            className={classes.join(' ')}
+            cx={cx}
             cy={cy}
             r={pinRadius}
-            className={classes.join(' ')}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerMove}

@@ -27,6 +27,7 @@ import { arrowBackOutline } from 'ionicons/icons';
 import * as Context from '../../context';
 import * as DeviceConfig from '../device-config/device-config';
 import * as DeviceMap from '../../lib/model/device-map';
+import * as DeviceMapLayout from '../../lib/layout/device-map-service';
 import * as SenseMap from '../../lib/model/sense-map';
 import { UUID } from '../../lib/uuid';
 
@@ -86,18 +87,6 @@ export const MapView: React.FunctionComponent<Props> = ({
   React.useEffect(() => {
     let ignore = false;
     async function init() {
-      if (!ignore) {
-      }
-    }
-    init();
-    return () => {
-      ignore = true;
-    };
-  }, [id]);
-
-  React.useEffect(() => {
-    let ignore = false;
-    async function init() {
       const senseMap = await app.senseMaps.load(id);
       const defaultConfig = await app.getDefaultConfig();
       const allConfig = await app.listDeviceConfigs();
@@ -113,7 +102,7 @@ export const MapView: React.FunctionComponent<Props> = ({
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [id]);
 
   function setName(name: string | null) {
     if (senseMap != null && deviceConfig != null) {
@@ -145,9 +134,9 @@ export const MapView: React.FunctionComponent<Props> = ({
     displayRegion(selectedRegion, senseMap, config);
   }
 
-  function displayRegion(region: SenseMap.Region | null,
-                         map?: SenseMap.Map | null,
-                         config?: DeviceConfig.Config | null) {
+  async function displayRegion(region: SenseMap.Region | null,
+                               map?: SenseMap.Map | null,
+                               config?: DeviceConfig.Config | null) {
     if (map === undefined) {
       map = senseMap;
     }
@@ -155,15 +144,10 @@ export const MapView: React.FunctionComponent<Props> = ({
       config = deviceConfig;
     }
     if (region != null && map != null && config != null) {
-      let name = map.levels[0] == region ? map.name : region.name;
-      const deviceMap = new DeviceMap.Map(
-        name || '',
-        config.dimensions
+      const service = new DeviceMapLayout.LayoutService(config.dimensions);
+      setDeviceMap(
+        await service.layoutRegion(map, region)
       );
-      if (deviceMap.canLabel) {
-        deviceMap.drawLabel();
-      }
-      setDeviceMap(deviceMap);
     }
     setSelectedRegion(region);
   }
