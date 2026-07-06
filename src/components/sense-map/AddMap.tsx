@@ -21,14 +21,16 @@ import {
 import { arrowBackOutline } from 'ionicons/icons';
 
 import * as Demo from '../../lib/model/demo';
-import * as Model from '../../lib/model/sense-map';
+import * as SenseMap from '../../lib/model/sense-map';
 
 import "./AddMap.css";
 
+
 type Props = {
   onBack: () => void;
-  onCreate: (map: Model.Map) => void;
+  onCreate: (map: SenseMap.Map) => void;
 }
+
 
 export const AddMap: React.FunctionComponent<Props> = (
   { onBack, onCreate }: Props
