@@ -60,6 +60,32 @@ class RegionBuilder<T extends SenseMap.Region> {
     return this;
   }
 
+  partitionTo(x: number,
+              y: number,
+              other?: RegionBuilder<any> | null,
+              name?: string): RegionBuilder<T> {
+    if (this.lastPoint == null) {
+      throw new Error('Builder not started');
+    };
+    this.append(
+      new SenseMap.Partition(
+        name || null,
+        this.region,
+        other?.region || null,
+        other != null
+          ? SenseMap.Segment.ConnectionType.INTERNAL
+          : SenseMap.Segment.ConnectionType.EXTERNAL,
+        new Coordinate.Cartesian2DLine(
+          this.lastPoint,
+          new Coordinate.Cartesian2DPoint(x, y)
+        )
+      ),
+      other || null,
+      PassageLevel.SAME
+    );
+    return this;
+  }
+
   passageTo(x: number,
             y: number,
             other?: RegionBuilder<any> | null,
@@ -214,8 +240,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
   living
     .startAt(2457, 1443)
     .wallTo(3198, 1443)
-    .passageTo(3198, 1768, kitchen)
-    .passageTo(3264, 1768, kitchen)
+    .partitionTo(3198, 1768, kitchen)
+    .partitionTo(3264, 1768, kitchen)
     .passageTo(3264, 1942, kitchen)
     .wallTo(3264, 2233)
     .wallTo(2615, 2233)
@@ -235,8 +261,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .passageTo(3302, 1942, laundry)
     .wallTo(3264, 1942)
     .passageTo(3264, 1768, living)
-    .passageTo(3198, 1768, living)
-    .passageTo(3198, 1443, living)
+    .partitionTo(3198, 1768, living)
+    .partitionTo(3198, 1443, living)
     .close();
 
   laundry

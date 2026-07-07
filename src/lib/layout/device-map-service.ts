@@ -444,7 +444,7 @@ class RegionLayout extends BaseLayout {
   }
 
   private layoutSegment(segment: SenseMap.Segment): void {
-    let layout;
+    let layout: RectangleLayout | null = null;
     if (segment instanceof SenseMap.Wall) {
       layout = new WallSegmentLayout(this.context, segment)
     } else if (segment instanceof SenseMap.Window) {
@@ -459,11 +459,17 @@ class RegionLayout extends BaseLayout {
         segment,
         Braille.getEnglishCell('d')
       );
+    } else if (segment instanceof SenseMap.Partition) {
+      // Don't display partitions - there will need to be an object
+      // added to the map to account for things like kitchen counter
+      // tops
     } else {
       throw new Error(`Unhanded segment type: ${segment.constructor.name}`);
     }
 
-    this.segments.push(layout);
+    if (layout != null) {
+      this.segments.push(layout);
+    }
   }
 
 }

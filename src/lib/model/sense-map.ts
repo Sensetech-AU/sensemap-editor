@@ -1077,6 +1077,14 @@ class WallAdaptor extends SegmentAdaptor<Wall> {
 
 }
 
+class PartitionAdaptor extends SegmentAdaptor<Partition> {
+
+  constructor() {
+    super('Model.SenseMap.Partition', Partition);
+  }
+
+}
+
 class WindowAdaptor extends SegmentAdaptor<Window> {
 
   constructor() {
@@ -1094,5 +1102,6 @@ class PassageAdaptor extends SegmentAdaptor<Passage> {
 }
 
 Base.StorageAdaptor.registerAdaptor(Wall, new WallAdaptor());
+Base.StorageAdaptor.registerAdaptor(Partition, new PartitionAdaptor());
 Base.StorageAdaptor.registerAdaptor(Window, new WindowAdaptor());
 Base.StorageAdaptor.registerAdaptor(Passage, new PassageAdaptor());

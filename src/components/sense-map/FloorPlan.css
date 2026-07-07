@@ -26,6 +26,10 @@ svg.sensemap {
       stroke: black;
     }
 
+    &.partition {
+      stroke: silver;
+    }
+
     &.window {
       stroke: blue;
     }
