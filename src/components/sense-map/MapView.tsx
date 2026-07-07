@@ -154,11 +154,25 @@ export const MapView: React.FunctionComponent<Props> = ({
     setSelectedRegion(region);
   }
 
+  async function regenerateDeviceMap() {
+    if (senseMap != null && selectedRegion != null && deviceConfig != null) {
+      const layout = new DeviceMapLayout.LayoutService(
+        deviceConfig.dimensions
+      );
+      selectedRegion.deviceMap = await layout.layoutRegion(
+        senseMap, selectedRegion
+      );
+      displayRegion(selectedRegion);
+      onUpdate(senseMap);
+    }
+  }
+
   const levelItems = senseMap != null
     ? senseMap.levels.map(l => (
       <IonSelectOption key={l.id} value={l}>{ l.name }</IonSelectOption>
     ))
     : null;
+
   const roomItems = [
     <IonSelectOption key={''} value={null}>Overview</IonSelectOption>
   ];
@@ -170,6 +184,7 @@ export const MapView: React.FunctionComponent<Props> = ({
       ))
     );
   }
+
   const configItems = deviceConfigs
     ? deviceConfigs.map(c => (
       <IonSelectOption key={c.id} value={c}>{ c.name }</IonSelectOption>
@@ -221,14 +236,17 @@ export const MapView: React.FunctionComponent<Props> = ({
             </IonCol>
             <IonCol size="12" size-md="6">
               <IonCard className="map-panel">
-                <IonCardContent>
-                  <IonSelect aria-label="Device config"
-                             compareWith={(a, b) => a.id == b.id}
-                             value={deviceConfig}
-                             onIonChange={e => selectConfig(e.detail.value)}>
-                    { configItems }
-                  </IonSelect>
-                  <IonButton>Apply</IonButton>
+                 <IonCardContent>
+                  <div className="device-config">
+                    <IonSelect aria-label="Device config"
+                               compareWith={(a, b) => a.id == b.id}
+                               value={deviceConfig}
+                               onIonChange={e => selectConfig(e.detail.value)}>
+                      { configItems }
+                    </IonSelect>
+                    {layoutErrorToast}
+                    <IonButton onClick={regenerateDeviceMap}>Apply</IonButton>
+                  </div>
                   {senseMap != null && deviceMap != null
                     ? <Simulator map={deviceMap}
                                  onUpdate={() => onUpdate(senseMap)}/>
