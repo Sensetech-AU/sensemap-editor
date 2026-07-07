@@ -28,6 +28,7 @@ import * as DeviceMapLayout from '../../lib/layout/device-map-service';
 import * as SenseMap from '../../lib/model/sense-map';
 
 import "./AddMap.css";
+import { logger } from '../../lib/logging';
 
 
 type Props = {
@@ -84,9 +85,17 @@ export const AddMap: React.FunctionComponent<Props> = (
         deviceConfig.dimensions
       );
       for (const level of map.levels) {
-        level.deviceMap = await layout.layoutRegion(map, level);
+        try {
+          level.deviceMap = await layout.layoutRegion(map, level);
+        } catch (e) {
+          logger.error(`Error laying out ${level} into device map: ${e}`);
+        }
         for (const room of level.rooms) {
-          room.deviceMap = await layout.layoutRegion(map, room);
+          try {
+            room.deviceMap = await layout.layoutRegion(map, room);
+          } catch (e) {
+            logger.error(`Error laying out ${room} into device map: ${e}`);
+          }
         }
       }
 

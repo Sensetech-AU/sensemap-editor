@@ -16,13 +16,17 @@ import {
   IonHeader,
   IonIcon,
   IonInput,
+  IonPopover,
   IonRow,
   IonSelect,
   IonSelectOption,
   IonTitle,
   IonToolbar
 } from '@ionic/react';
-import { arrowBackOutline } from 'ionicons/icons';
+import {
+  arrowBackOutline,
+  warningOutline
+} from 'ionicons/icons';
 
 import * as Context from '../../context';
 import * as DeviceConfig from '../device-config/device-config';
@@ -30,6 +34,7 @@ import * as DeviceMap from '../../lib/model/device-map';
 import * as DeviceMapLayout from '../../lib/layout/device-map-service';
 import * as SenseMap from '../../lib/model/sense-map';
 import { UUID } from '../../lib/uuid';
+import { logger } from '../../lib/logging';
 
 import { FloorPlan } from './FloorPlan';
 import { Simulator } from '../device-map/Simulator';
@@ -83,6 +88,10 @@ export const MapView: React.FunctionComponent<Props> = ({
     deviceMap,
     setDeviceMap
   ] = React.useState<DeviceMap.Map | null>(null);
+  const [
+    layoutError,
+    setLayoutError
+  ] = React.useState<Error | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
@@ -144,10 +153,18 @@ export const MapView: React.FunctionComponent<Props> = ({
       config = deviceConfig;
     }
     if (region != null && map != null && config != null) {
-      const service = new DeviceMapLayout.LayoutService(config.dimensions);
       let deviceMap = region.deviceMap;
       if (deviceMap == null) {
-        deviceMap = await service.layoutRegion(map, region);
+        const service = new DeviceMapLayout.LayoutService(config.dimensions);
+        try {
+          deviceMap = await service.layoutRegion(map, region);
+          setLayoutError(null);
+        } catch (e) {
+          logger.error(`Error laying out ${region} into device map: ${e}`);
+          if (e instanceof Error) {
+            setLayoutError(e);
+          }
+        }
       }
       setDeviceMap(deviceMap)
     }
@@ -159,9 +176,17 @@ export const MapView: React.FunctionComponent<Props> = ({
       const layout = new DeviceMapLayout.LayoutService(
         deviceConfig.dimensions
       );
-      selectedRegion.deviceMap = await layout.layoutRegion(
-        senseMap, selectedRegion
-      );
+      try {
+        selectedRegion.deviceMap = await layout.layoutRegion(
+          senseMap, selectedRegion
+        );
+        setLayoutError(null);
+      } catch (e) {
+        logger.error(`Error laying out ${selectedRegion} into device map: ${e}`);
+        if (e instanceof Error) {
+          setLayoutError(e);
+        }
+      }
       displayRegion(selectedRegion);
       onUpdate(senseMap);
     }
@@ -185,11 +210,23 @@ export const MapView: React.FunctionComponent<Props> = ({
     );
   }
 
-  const configItems = deviceConfigs
-    ? deviceConfigs.map(c => (
+  const configItems = deviceConfigs &&
+    deviceConfigs.map(c => (
       <IonSelectOption key={c.id} value={c}>{ c.name }</IonSelectOption>
-    ))
-    : null;
+    ));
+
+  const layoutErrorToast = layoutError && (
+    <>
+      <IonButton id="layout-error-button" color="danger">
+        <IonIcon aria-label="Layout warning" icon={warningOutline}/>
+      </IonButton>
+      <IonPopover trigger="layout-error-button" triggerAction="click">
+        <IonContent class="ion-padding">
+          {`Device layout failed: ${layoutError}` }
+        </IonContent>
+      </IonPopover>
+    </>
+  );
 
   return (
     <>
