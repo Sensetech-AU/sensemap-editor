@@ -104,7 +104,12 @@ export const MapView: React.FunctionComponent<Props> = ({
         setDeviceConfigs(allConfig);
         setSenseMap(senseMap);
         selectLevel(senseMap.levels[0]);
-        displayRegion(senseMap.levels[0], senseMap, defaultConfig);
+        displayRegion(
+          senseMap.levels[0],
+          senseMap,
+          defaultConfig,
+          allConfig
+        );
       }
     }
     init();
@@ -140,18 +145,22 @@ export const MapView: React.FunctionComponent<Props> = ({
 
   async function displayRegion(region: SenseMap.Region | null,
                                map?: SenseMap.Map | null,
-                               config?: DeviceConfig.Config | null) {
+                               config?: DeviceConfig.Config | null,
+                               allConfig?: DeviceConfig.Config[]) {
     if (map === undefined) {
       map = senseMap;
     }
     if (config === undefined) {
       config = deviceConfig;
     }
+    if (allConfig === undefined) {
+      allConfig = deviceConfigs;
+    }
     if (region != null && map != null && config != null) {
       if (region.deviceMap != null) {
         const deviceMap = region.deviceMap;
         setDeviceConfig(
-          deviceConfigs.find(c => c.dimensions.matches(deviceMap)) || null
+          allConfig.find(c => c.dimensions.matches(deviceMap)) || null
         );
       }
       setDeviceMap(region.deviceMap);
