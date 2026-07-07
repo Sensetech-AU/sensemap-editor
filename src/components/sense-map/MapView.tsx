@@ -145,9 +145,11 @@ export const MapView: React.FunctionComponent<Props> = ({
     }
     if (region != null && map != null && config != null) {
       const service = new DeviceMapLayout.LayoutService(config.dimensions);
-      setDeviceMap(
-        await service.layoutRegion(map, region)
-      );
+      let deviceMap = region.deviceMap;
+      if (deviceMap == null) {
+        deviceMap = await service.layoutRegion(map, region);
+      }
+      setDeviceMap(deviceMap)
     }
     setSelectedRegion(region);
   }
