@@ -83,7 +83,7 @@ export const MapView: React.FunctionComponent<Props> = ({
   const [
     deviceConfigs,
     setDeviceConfigs
-  ] = React.useState<DeviceConfig.Config[] | null>([]);
+  ] = React.useState<DeviceConfig.Config[]>([]);
   const [
     deviceMap,
     setDeviceMap
@@ -138,11 +138,6 @@ export const MapView: React.FunctionComponent<Props> = ({
     }
   }
 
-  function selectConfig(config: DeviceConfig.Config) {
-    setDeviceConfig(config);
-    displayRegion(selectedRegion, senseMap, config);
-  }
-
   async function displayRegion(region: SenseMap.Region | null,
                                map?: SenseMap.Map | null,
                                config?: DeviceConfig.Config | null) {
@@ -153,42 +148,43 @@ export const MapView: React.FunctionComponent<Props> = ({
       config = deviceConfig;
     }
     if (region != null && map != null && config != null) {
-      let deviceMap = region.deviceMap;
-      if (deviceMap == null) {
-        const service = new DeviceMapLayout.LayoutService(config.dimensions);
-        try {
-          deviceMap = await service.layoutRegion(map, region);
-          setLayoutError(null);
-        } catch (e) {
-          logger.error(`Error laying out ${region} into device map: ${e}`);
-          if (e instanceof Error) {
-            setLayoutError(e);
-          }
-        }
+      if (region.deviceMap != null) {
+        const deviceMap = region.deviceMap;
+        setDeviceConfig(
+          deviceConfigs.find(c => c.dimensions.matches(deviceMap)) || null
+        );
       }
-      setDeviceMap(deviceMap)
+      setDeviceMap(region.deviceMap);
     }
     setSelectedRegion(region);
   }
 
-  async function regenerateDeviceMap() {
+  async function regenerateDeviceMaps() {
     if (senseMap != null && selectedRegion != null && deviceConfig != null) {
       const layout = new DeviceMapLayout.LayoutService(
         deviceConfig.dimensions
       );
-      try {
-        selectedRegion.deviceMap = await layout.layoutRegion(
-          senseMap, selectedRegion
-        );
-        setLayoutError(null);
-      } catch (e) {
-        logger.error(`Error laying out ${selectedRegion} into device map: ${e}`);
-        if (e instanceof Error) {
-          setLayoutError(e);
+      for (const level of senseMap.levels) {
+        try {
+          level.deviceMap = await layout.layoutRegion(senseMap, level);
+        } catch (e) {
+          logger.error(`Error laying out ${level} into device map: ${e}`);
+          if (e instanceof Error) {
+            setLayoutError(e);
+          }
+        }
+        for (const room of level.rooms) {
+          try {
+            room.deviceMap = await layout.layoutRegion(senseMap, room);
+          } catch (e) {
+            logger.error(`Error laying out ${room} into device map: ${e}`);
+            if (e instanceof Error) {
+              setLayoutError(e);
+            }
+          }
         }
       }
       displayRegion(selectedRegion);
-      onUpdate(senseMap);
     }
   }
 
@@ -276,13 +272,13 @@ export const MapView: React.FunctionComponent<Props> = ({
                  <IonCardContent>
                   <div className="device-config">
                     <IonSelect aria-label="Device config"
-                               compareWith={(a, b) => a.id == b.id}
+                               compareWith={(a, b) => a?.id == b?.id}
                                value={deviceConfig}
-                               onIonChange={e => selectConfig(e.detail.value)}>
+                               onIonChange={e => setDeviceConfig(e.detail.value)}>
                       { configItems }
                     </IonSelect>
                     {layoutErrorToast}
-                    <IonButton onClick={regenerateDeviceMap}>Apply</IonButton>
+                    <IonButton onClick={regenerateDeviceMaps}>Rebuild</IonButton>
                   </div>
                   {senseMap != null && deviceMap != null
                     ? <Simulator map={deviceMap}
