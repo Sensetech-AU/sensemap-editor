@@ -228,8 +228,10 @@ export const MapView: React.FunctionComponent<Props> = ({
                              onIonChange={e => selectConfig(e.detail.value)}>
                     { configItems }
                   </IonSelect>
-                  {deviceMap != null
-                    ? <Simulator map={deviceMap}/>
+                  <IonButton>Apply</IonButton>
+                  {senseMap != null && deviceMap != null
+                    ? <Simulator map={deviceMap}
+                                 onUpdate={() => onUpdate(senseMap)}/>
                     : null }
                 </IonCardContent>
               </IonCard>
