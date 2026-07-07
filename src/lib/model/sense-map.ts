@@ -831,23 +831,43 @@ export class Threshold extends Region {
 
 
 /**
- * A physical boundary between two regions, that people cannot traverse.
+ * A physical boundary between two regions that cannot normally be traversed.
  */
-export class Wall extends Segment {
+export abstract class Barrier extends Segment {
 
 }
 
 
 /**
- * A physical boundary between two regions, partially open, not normally traversable.
+ * A completely filled, floor-to-ceiling wall.
  */
-export class Window extends Segment {
+export class Wall extends Barrier {
 
 }
 
 
 /**
- * An abstract boundary between two regions, possible to be traversed.
+ * A partially open barrier.
+ *
+ * Examples include low or half-height walls, the edges of a counter
+ * top that sits on a border between regions, or an un-glazed window
+ * between to rooms.
+ */
+export class Partition extends Barrier {
+
+}
+
+
+/**
+ * A glazed window that acts as a barrier.
+ */
+export class Window extends Barrier {
+
+}
+
+
+/**
+ * An abstract boundary between two regions, usually able to be traversed.
  */
 export class Passage extends Segment {
 
