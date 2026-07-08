@@ -432,6 +432,15 @@ class RegionLayout extends BaseLayout {
     for (const segment of region.segments) {
       this.layoutSegment(segment);
     }
+
+    const features: SenseMap.Feature[] = (region instanceof SenseMap.Level)
+      ? region.rooms.map(r => [...r.features]).flat()
+      : [ ...region.features ];
+    for (const feature of features) {
+      for (const segment of feature.segments) {
+        this.segments.push(new FeatureSegmentLayout(this.context, segment));
+      }
+    }
   }
 
   /**
@@ -596,6 +605,27 @@ class LabelledSegmentLayout extends ThickSegmentLayout {
 
   draw(): void {
     this.label.draw();
+  }
+
+}
+
+
+class FeatureSegmentLayout extends SegmentLayout {
+
+  constructor(context: LayoutContext,
+              segment: SenseMap.Segment) {
+    super(context, segment);
+    this.equalTo(this.a.x, this.mapA.x);
+    this.equalTo(this.a.y, this.mapA.y);
+    this.equalTo(this.b.x, this.mapB.x);
+    this.equalTo(this.b.y, this.mapB.y);
+  }
+
+  draw(): void {
+    const a = this.a.toDevicePoint();
+    const b = this.b.toDevicePoint();
+    const rect = Coordinate.Cartesian2DRectangle.fromPoints(a, b);
+    this.context.device.drawRectangle(rect, true);
   }
 
 }

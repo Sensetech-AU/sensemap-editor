@@ -53,10 +53,17 @@ svg.sensemap {
     &.room {
       fill: #EEEEEE;
       transition: fill 0.25s ease;
+
+      &:hover {
+        fill: #E5E5E5;
+      }
     }
 
-    &.room:hover {
-      fill: #E5E5E5;
+    &.feature {
+      stroke: black;
+      stroke-width: 1px;
+      fill: #CCCCCC;
+      transition: fill 0.25s ease;
     }
   }
 

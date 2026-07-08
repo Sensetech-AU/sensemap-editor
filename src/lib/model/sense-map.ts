@@ -373,6 +373,14 @@ export abstract class Region extends Base.Entity {
   }
 
   /**
+   * Set of the region's features.
+   */
+  public get features(): Set<Feature> {
+    return new Set(this._features);
+  }
+  protected _features: Set<Feature> = new Set();
+
+  /**
    * A device map generated for this region.
    */
   public deviceMap: DeviceMap.Map | null = null;
@@ -385,6 +393,13 @@ export abstract class Region extends Base.Entity {
 
   toString(): string {
     return `${this.constructor.name}(name: ${this.name})`;
+  }
+
+  public appendFeature(feature: Feature) {
+    if (this._features.has(feature)) {
+      throw new Error(`${this} already has feature ${feature}`);
+    }
+    this._features.add(feature);
   }
 
   segmentForLine(line: Coordinate.Cartesian2DLine): Segment | null {
@@ -776,12 +791,24 @@ export class Level extends Region {
     for (const segment of this._segments) {
       segment.translate(x, y);
     }
+    for (const feature of this._features) {
+      feature._translate(x, y);
+    }
+    for (const room of this._rooms) {
+      room._translate(x, y);
+    }
   }
 
   _rotate(degrees: number) {
     logger.debug(() => `${this}: rotating by ${degrees}°`);
     for (const segment of this._segments) {
       segment.rotate(degrees)
+    }
+    for (const feature of this._features) {
+      feature._rotate(degrees);
+    }
+    for (const room of this._rooms) {
+      room._rotate(degrees);
     }
   }
 
@@ -814,6 +841,24 @@ export class Room extends Region {
     super(name, new Set());
   }
 
+  _translate(x: number, y: number) {
+    // Since segments are shared with the level and that is
+    // transforming those already, only need to rotate features here
+    logger.debug(() => `${this}: Translating by (${x},${y})`);
+    for (const feature of this._features) {
+      feature._translate(x, y);
+    }
+  }
+
+  _rotate(degrees: number) {
+    // Since segments are shared with the level and that is
+    // transforming those already, only need to rotate features here
+    logger.debug(() => `${this}: rotating by ${degrees}°`);
+    for (const feature of this._features) {
+      feature._rotate(degrees)
+    }
+  }
+
 }
 
 
@@ -837,6 +882,41 @@ export class Threshold extends Region {
   _replaceWith(existing: Passage, replacement: Passage) {
     this._segments.delete(existing);
     this._segments.add(replacement);
+  }
+
+}
+
+
+/**
+ * A discrete physical object on a map.
+ *
+ * Examples include beds, toilets, counter tops, fridges, washing machines.
+ *
+ * Being a region, a feature has a set of segments that defines its
+ * boundary. Unlike however for both rooms and thresholds, a feature's
+ * segments are stand-alone and not shared with the level.
+ */
+export class Feature extends Region {
+
+  // XXX TODO: Should the feature's coordinate space be absolute (as
+  // it currently is) or relative to the level's origin?
+
+  constructor(name: string | null) {
+    super(name, new Set());
+  }
+
+  _translate(x: number, y: number) {
+    logger.debug(() => `${this}: Translating by (${x},${y})`);
+    for (const segment of this._segments) {
+      segment.translate(x, y);
+    }
+  }
+
+  _rotate(degrees: number) {
+    logger.debug(() => `${this}: rotating by ${degrees}°`);
+    for (const segment of this._segments) {
+      segment.rotate(degrees)
+    }
   }
 
 }
@@ -886,13 +966,9 @@ export class Passage extends Segment {
 }
 
 
-/**
- * A physical object in a room.
- */
-export class Item {
-
-}
-
+//
+// Storage adaptors
+//
 
 class MapAdaptor extends Base.EntityStorageAdaptor<Map> {
 
@@ -952,6 +1028,11 @@ abstract class RegionAdaptor<R extends Region>
           segment.constructor as Base.Type<Segment>
         ).marshalInstance(segment)
       ),
+      features: [...instance.features].map(
+        feature => Base.StorageAdaptor.adaptorForClass(
+          feature.constructor as Base.Type<Feature>
+        ).marshalInstance(feature)
+      ),
       deviceMap: instance.deviceMap != null
         ? Base.StorageAdaptor.adaptorForClass(
           DeviceMap.Map
@@ -962,6 +1043,7 @@ abstract class RegionAdaptor<R extends Region>
 
   override unmarshalProperties(data: Json.Object): Base.AttrObject {
     const segments = data.segments as Json.Object[];
+    const features = data.features as Json.Object[] || [];
     const deviceMap = data.deviceMap as Json.Object | null;
     return {
       ...super.unmarshalProperties(data),
@@ -972,13 +1054,19 @@ abstract class RegionAdaptor<R extends Region>
           ).unmarshalData(segment)
         )
       ),
+      _features: new Set(
+        (features as Json.Object[] || []).map(
+          feature => Base.ClassStorageAdaptor.adaptorForData(
+            feature
+          ).unmarshalData(feature)
+        )
+      ),
       deviceMap: deviceMap
         ? Base.ClassStorageAdaptor.adaptorForData(
           deviceMap
         ).unmarshalData(deviceMap)
         : null
     };
-
   }
 
 }
@@ -1031,9 +1119,18 @@ class ThresholdAdaptor extends RegionAdaptor<Threshold> {
 
 }
 
+class FeatureAdaptor extends RegionAdaptor<Feature> {
+
+  constructor() {
+    super('Model.SenseMap.Feature', Feature);
+  }
+
+}
+
 Base.StorageAdaptor.registerAdaptor(Level, new LevelAdaptor());
 Base.StorageAdaptor.registerAdaptor(Room, new RoomAdaptor());
 Base.StorageAdaptor.registerAdaptor(Threshold, new ThresholdAdaptor());
+Base.StorageAdaptor.registerAdaptor(Feature, new FeatureAdaptor());
 
 
 class SegmentAdaptor<R extends Segment> extends Base.EntityStorageAdaptor<R> {
@@ -1074,9 +1171,8 @@ class SegmentAdaptor<R extends Segment> extends Base.EntityStorageAdaptor<R> {
           lineB.x as number,
           lineB.y as number
         ),
-     )
+      )
     };
-
   }
 
 }

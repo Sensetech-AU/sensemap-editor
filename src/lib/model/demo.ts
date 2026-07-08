@@ -227,7 +227,10 @@ export function buildStockSensemaps(): SenseMap.Map[] {
   logger.debug('Building Piper St')
 
   const living = new RegionBuilder(new SenseMap.Room('Living'));
-  const kitchen = new RegionBuilder( new SenseMap.Room('Kitchen'));
+  const kitchen = new RegionBuilder(new SenseMap.Room('Kitchen'));
+  const kitchenCounter = new RegionBuilder(
+    new SenseMap.Feature('Kitchen Counter')
+  );
   const laundry = new RegionBuilder(new SenseMap.Room('Laundry'));
 
   const landing = new RegionBuilder(new SenseMap.Room('Landing'));
@@ -264,6 +267,21 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .partitionTo(3198, 1768, living)
     .partitionTo(3198, 1443, living)
     .close();
+
+  kitchenCounter
+    .startAt(3198, 1443)
+    .partitionTo(3574, 1443)
+    .partitionTo(3574, 1768)
+    .partitionTo(3574, 1800)
+    .partitionTo(3457, 1800)
+    .partitionTo(3457, 1558)
+    .partitionTo(3311, 1558)
+    .partitionTo(3311, 1768)
+    .partitionTo(3198, 1768)
+    .partitionTo(3198, 1443)
+    .close()
+
+  kitchen.region.appendFeature(kitchenCounter.region);
 
   laundry
     .startAt(3264, 1942)
