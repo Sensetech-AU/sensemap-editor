@@ -6,6 +6,7 @@
 import * as geometric from 'geometric';
 
 import * as Base from './base';
+import * as DeviceMap from './device-map';
 import * as Coordinate from './coordinate';
 import * as Json from '../json';
 import { logger } from '../logging';
@@ -331,6 +332,11 @@ export abstract class Region extends Base.Entity {
       [...this._segments].map(s => s.line)
     );
   }
+
+  /**
+   * A device map generated for this region.
+   */
+  public deviceMap: DeviceMap.Map | null = null;
 
   constructor(name: string | null, segments: Set<Segment>) {
     super(name);
@@ -913,20 +919,32 @@ abstract class RegionAdaptor<R extends Region>
         segment => Base.StorageAdaptor.adaptorForClass(
           segment.constructor as Base.Type<Segment>
         ).marshalInstance(segment)
-      )
+      ),
+      deviceMap: instance.deviceMap != null
+        ? Base.StorageAdaptor.adaptorForClass(
+          DeviceMap.Map
+        ).marshalInstance(instance.deviceMap)
+        : null
     };
   }
 
   override unmarshalProperties(data: Json.Object): Base.AttrObject {
+    const segments = data.segments as Json.Object[];
+    const deviceMap = data.deviceMap as Json.Object | null;
     return {
       ...super.unmarshalProperties(data),
       _segments: new Set(
-        (data.segments as Json.Object[]).map(
+        segments.map(
           segment => Base.ClassStorageAdaptor.adaptorForData(
             segment
           ).unmarshalData(segment)
         )
-      )
+      ),
+      deviceMap: deviceMap
+        ? Base.ClassStorageAdaptor.adaptorForData(
+          deviceMap
+        ).unmarshalData(deviceMap)
+        : null
     };
 
   }

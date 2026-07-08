@@ -20,38 +20,100 @@ import {
 } from '@ionic/react';
 import { arrowBackOutline } from 'ionicons/icons';
 
+import * as Context from '../../context';
 import * as Demo from '../../lib/model/demo';
-import * as Model from '../../lib/model/sense-map';
+import * as DeviceConfig from '../device-config/device-config';
+import * as DeviceMap from '../../lib/model/device-map';
+import * as DeviceMapLayout from '../../lib/layout/device-map-service';
+import * as SenseMap from '../../lib/model/sense-map';
 
 import "./AddMap.css";
+import { logger } from '../../lib/logging';
+
 
 type Props = {
   onBack: () => void;
-  onCreate: (map: Model.Map) => void;
+  onCreate: (map: SenseMap.Map) => void;
 }
+
 
 export const AddMap: React.FunctionComponent<Props> = (
   { onBack, onCreate }: Props
 ) => {
+  const app = React.useContext(Context.AppContext);
   const [name, setName] = React.useState('');
-  const [stockMaps, _] = React.useState(Demo.buildStockSensemaps());
-  const [stockId, setStockId] = React.useState(stockMaps[0].id);
+  const [selectedMap, setSelectedMap] = React.useState<SenseMap.Map | null>(null);
+  const [stockMaps, setStockMaps] = React.useState<SenseMap.Map[]>([]);
+  const [
+    deviceConfig,
+    setDeviceConfig
+  ] = React.useState<DeviceConfig.Config | null>(null);
+  const [
+    deviceConfigs,
+    setDeviceConfigs
+  ] = React.useState<DeviceConfig.Config[] | null>([]);
   const complete = (name.trim() != '');
 
-  function createMap() {
-    const map = stockMaps.find(m => m.id == stockId);
-    if (map === undefined) {
-      throw Error(`Stock map ${stockId} not found`);
+  React.useEffect(() => {
+    const maps =  Demo.buildStockSensemaps();
+    setStockMaps(maps);
+    setSelectedMap(maps[0]);
+  }, []);
+
+  React.useEffect(() => {
+    let ignore = false;
+    async function init() {
+      const defaultConfig = await app.getDefaultConfig();
+      const allConfig = await app.listDeviceConfigs();
+      if (!ignore) {
+        setDeviceConfig(defaultConfig);
+        setDeviceConfigs(allConfig);
+      }
     }
-    map.name = name;
-    onCreate(map);
+    init();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  async function createMap() {
+    const map = selectedMap;
+    if (map != null && deviceConfig != null) {
+      map.name = name;
+
+      const layout = new DeviceMapLayout.LayoutService(
+        deviceConfig.dimensions
+      );
+      for (const level of map.levels) {
+        try {
+          level.deviceMap = await layout.layoutRegion(map, level);
+        } catch (e) {
+          logger.error(`Error laying out ${level} into device map: ${e}`);
+        }
+        for (const room of level.rooms) {
+          try {
+            room.deviceMap = await layout.layoutRegion(map, room);
+          } catch (e) {
+            logger.error(`Error laying out ${room} into device map: ${e}`);
+          }
+        }
+      }
+
+      onCreate(map);
+    }
   }
 
   const stockMapItems = stockMaps.map(
-    m => (
-      <IonSelectOption key={m.id} value={m.id}>{ m.name }</IonSelectOption>
+    map => (
+      <IonSelectOption key={map.id} value={map}>{ map.name }</IonSelectOption>
     )
   );
+  const configItems = deviceConfigs
+    ? deviceConfigs.map(c => (
+      <IonSelectOption key={c.id} value={c}>{ c.name }</IonSelectOption>
+    ))
+    : null;
+
   return (
     <>
       <IonHeader>
@@ -76,9 +138,19 @@ export const AddMap: React.FunctionComponent<Props> = (
           <IonItem>
             <IonSelect label="Stock map"
                        labelPlacement="stacked"
-                       value={stockId}
-                       onIonChange={e => setStockId(e.detail.value)}>
+                       compareWith={(a, b) => a.id == b.id}
+                       value={selectedMap}
+                       onIonChange={e => setSelectedMap(e.detail.value)}>
               { stockMapItems }
+            </IonSelect>
+          </IonItem>
+          <IonItem>
+            <IonSelect label="Device config"
+                       labelPlacement="stacked"
+                       compareWith={(a, b) => a.id == b.id}
+                       value={deviceConfig}
+                       onIonChange={e => setDeviceConfig(e.detail.value)}>
+              { configItems }
             </IonSelect>
           </IonItem>
           <IonItem>

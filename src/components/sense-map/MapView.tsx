@@ -16,13 +16,17 @@ import {
   IonHeader,
   IonIcon,
   IonInput,
+  IonPopover,
   IonRow,
   IonSelect,
   IonSelectOption,
   IonTitle,
   IonToolbar
 } from '@ionic/react';
-import { arrowBackOutline } from 'ionicons/icons';
+import {
+  arrowBackOutline,
+  warningOutline
+} from 'ionicons/icons';
 
 import * as Context from '../../context';
 import * as DeviceConfig from '../device-config/device-config';
@@ -30,6 +34,7 @@ import * as DeviceMap from '../../lib/model/device-map';
 import * as DeviceMapLayout from '../../lib/layout/device-map-service';
 import * as SenseMap from '../../lib/model/sense-map';
 import { UUID } from '../../lib/uuid';
+import { logger } from '../../lib/logging';
 
 import { FloorPlan } from './FloorPlan';
 import { Simulator } from '../device-map/Simulator';
@@ -78,11 +83,15 @@ export const MapView: React.FunctionComponent<Props> = ({
   const [
     deviceConfigs,
     setDeviceConfigs
-  ] = React.useState<DeviceConfig.Config[] | null>([]);
+  ] = React.useState<DeviceConfig.Config[]>([]);
   const [
     deviceMap,
     setDeviceMap
   ] = React.useState<DeviceMap.Map | null>(null);
+  const [
+    layoutError,
+    setLayoutError
+  ] = React.useState<Error | null>(null);
 
   React.useEffect(() => {
     let ignore = false;
@@ -95,7 +104,12 @@ export const MapView: React.FunctionComponent<Props> = ({
         setDeviceConfigs(allConfig);
         setSenseMap(senseMap);
         selectLevel(senseMap.levels[0]);
-        displayRegion(senseMap.levels[0], senseMap, defaultConfig);
+        displayRegion(
+          senseMap.levels[0],
+          senseMap,
+          defaultConfig,
+          allConfig
+        );
       }
     }
     init();
@@ -129,27 +143,58 @@ export const MapView: React.FunctionComponent<Props> = ({
     }
   }
 
-  function selectConfig(config: DeviceConfig.Config) {
-    setDeviceConfig(config);
-    displayRegion(selectedRegion, senseMap, config);
-  }
-
   async function displayRegion(region: SenseMap.Region | null,
                                map?: SenseMap.Map | null,
-                               config?: DeviceConfig.Config | null) {
+                               config?: DeviceConfig.Config | null,
+                               allConfig?: DeviceConfig.Config[]) {
     if (map === undefined) {
       map = senseMap;
     }
     if (config === undefined) {
       config = deviceConfig;
     }
+    if (allConfig === undefined) {
+      allConfig = deviceConfigs;
+    }
     if (region != null && map != null && config != null) {
-      const service = new DeviceMapLayout.LayoutService(config.dimensions);
-      setDeviceMap(
-        await service.layoutRegion(map, region)
-      );
+      if (region.deviceMap != null) {
+        const deviceMap = region.deviceMap;
+        setDeviceConfig(
+          allConfig.find(c => c.dimensions.matches(deviceMap)) || null
+        );
+      }
+      setDeviceMap(region.deviceMap);
     }
     setSelectedRegion(region);
+  }
+
+  async function regenerateDeviceMaps() {
+    if (senseMap != null && selectedRegion != null && deviceConfig != null) {
+      const layout = new DeviceMapLayout.LayoutService(
+        deviceConfig.dimensions
+      );
+      for (const level of senseMap.levels) {
+        try {
+          level.deviceMap = await layout.layoutRegion(senseMap, level);
+        } catch (e) {
+          logger.error(`Error laying out ${level} into device map: ${e}`);
+          if (e instanceof Error) {
+            setLayoutError(e);
+          }
+        }
+        for (const room of level.rooms) {
+          try {
+            room.deviceMap = await layout.layoutRegion(senseMap, room);
+          } catch (e) {
+            logger.error(`Error laying out ${room} into device map: ${e}`);
+            if (e instanceof Error) {
+              setLayoutError(e);
+            }
+          }
+        }
+      }
+      displayRegion(selectedRegion);
+    }
   }
 
   const levelItems = senseMap != null
@@ -157,6 +202,7 @@ export const MapView: React.FunctionComponent<Props> = ({
       <IonSelectOption key={l.id} value={l}>{ l.name }</IonSelectOption>
     ))
     : null;
+
   const roomItems = [
     <IonSelectOption key={''} value={null}>Overview</IonSelectOption>
   ];
@@ -168,11 +214,24 @@ export const MapView: React.FunctionComponent<Props> = ({
       ))
     );
   }
-  const configItems = deviceConfigs
-    ? deviceConfigs.map(c => (
+
+  const configItems = deviceConfigs &&
+    deviceConfigs.map(c => (
       <IonSelectOption key={c.id} value={c}>{ c.name }</IonSelectOption>
-    ))
-    : null;
+    ));
+
+  const layoutErrorToast = layoutError && (
+    <>
+      <IonButton id="layout-error-button" color="danger">
+        <IonIcon aria-label="Layout warning" icon={warningOutline}/>
+      </IonButton>
+      <IonPopover trigger="layout-error-button" triggerAction="click">
+        <IonContent class="ion-padding">
+          {`Device layout failed: ${layoutError}` }
+        </IonContent>
+      </IonPopover>
+    </>
+  );
 
   return (
     <>
@@ -219,15 +278,20 @@ export const MapView: React.FunctionComponent<Props> = ({
             </IonCol>
             <IonCol size="12" size-md="6">
               <IonCard className="map-panel">
-                <IonCardContent>
-                  <IonSelect aria-label="Device config"
-                             compareWith={(a, b) => a.id == b.id}
-                             value={deviceConfig}
-                             onIonChange={e => selectConfig(e.detail.value)}>
-                    { configItems }
-                  </IonSelect>
-                  {deviceMap != null
-                    ? <Simulator map={deviceMap}/>
+                 <IonCardContent>
+                  <div className="device-config">
+                    <IonSelect aria-label="Device config"
+                               compareWith={(a, b) => a?.id == b?.id}
+                               value={deviceConfig}
+                               onIonChange={e => setDeviceConfig(e.detail.value)}>
+                      { configItems }
+                    </IonSelect>
+                    {layoutErrorToast}
+                    <IonButton onClick={regenerateDeviceMaps}>Rebuild</IonButton>
+                  </div>
+                  {senseMap != null && deviceMap != null
+                    ? <Simulator map={deviceMap}
+                                 onUpdate={() => onUpdate(senseMap)}/>
                     : null }
                 </IonCardContent>
               </IonCard>
