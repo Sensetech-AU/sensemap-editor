@@ -790,6 +790,11 @@ export class Level extends Region {
 
 /**
  * A room in a Sensemap level.
+ *
+ * Being a region, a room has a set of segments that defines its
+ * boundary but these are shared with the level that this room is part
+ * of, so that two adjoining rooms use the same segment(s) for their
+ * common boundary.
  */
 export class Room extends Region {
 
@@ -816,6 +821,12 @@ export class Room extends Region {
  * A threshold between two Sensemap levels, such as stairs or lifts.
  *
  * Thresholds connect two levels, and so exist in both but wholly in neither.
+ *
+ * Being a region, a threshold has a set of segments that defines its
+ * boundary but these are shared in part with both levels that the
+ * threshold connects - the common boundary segments for each level,
+ * and also include non-shared segments that define the remainder of
+ * the threshold's shape.
  */
 export class Threshold extends Region {
 
