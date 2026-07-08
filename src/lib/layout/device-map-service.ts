@@ -492,10 +492,19 @@ abstract class SegmentLayout extends RectangleLayout {
     const bounds = segment.line.bounds;
     this.mapA = context.getCoordinateforSenseMapPoint(bounds.origin);
     this.mapB = context.getCoordinateforSenseMapPoint(bounds.opposite);
+  }
 
-    // All of the three main segments are effectively two pins
-    // thick. This is implemented by taking the SenseMap coordinates
-    // as the center of the resulting rectangle, with 1 pin of padding.
+}
+
+
+abstract class ThickSegmentLayout extends SegmentLayout {
+
+  constructor(context: LayoutContext,
+              segment: SenseMap.Segment) {
+    super(context, segment);
+    // Thick segments are intended to be two pins thick. This is
+    // implemented by taking the SenseMap coordinates as the center of
+    // the resulting rectangle, with 1 pin of padding.
     //
     // So for each segment, create two more coordinates, constrain to
     // be the same values for the same coordinates, and the same
@@ -505,12 +514,12 @@ abstract class SegmentLayout extends RectangleLayout {
     this.equalTo(this.a.y, this.mapA.y);
     this.equalTo(this.b.x.minus(1), this.mapB.x);
     this.equalTo(this.b.y.minus(1), this.mapB.y);
-
   }
 
 }
 
-class WallSegmentLayout extends SegmentLayout {
+
+class WallSegmentLayout extends ThickSegmentLayout {
 
   draw(): void {
     const a = this.a.toDevicePoint();
@@ -528,7 +537,7 @@ class WallSegmentLayout extends SegmentLayout {
  * The BrailleLayout is centred with respect to this layout's `a` and
  * `b, but may be larger than the rectangle formed by these.
  */
-class LabelledSegmentLayout extends SegmentLayout {
+class LabelledSegmentLayout extends ThickSegmentLayout {
 
   public readonly label: RectangleLayout;
   public readonly centre: CoordinateLayout;
