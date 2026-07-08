@@ -334,9 +334,49 @@ export abstract class Region extends Base.Entity {
   }
 
   /**
+   * Returns a closed set of points contained by this segments in region.
+   */
+  points(): Coordinate.Cartesian2DPoint[] {
+    // XXX this whole thing works, but is O(n^2) inefficient
+
+    const lines = new Set(this._segments.entries().map(([s, ]) => s.line));
+    const initialLine = lines[Symbol.iterator]().next().value;
+    if (initialLine === undefined) {
+      throw new Error(`${this} has no segments`);
+    }
+    lines.delete(initialLine);
+
+    const points: Coordinate.Cartesian2DPoint[] = [
+      initialLine.a, initialLine.b
+    ];
+
+    let lastPoint = points[points.length - 1];
+    while (lines.size > 0) {
+      const nextLine = lines[Symbol.iterator]().find(
+        (l) => l.contains(lastPoint)
+      );
+      if (nextLine === undefined) {
+        throw new Error(
+          `Cannot find segment for ${lastPoint} in ${[...this._segments]}`
+        );
+      }
+
+      lastPoint = nextLine.oppositeOf(lastPoint);
+      points.push(lastPoint);
+      lines.delete(nextLine);
+    }
+
+    if (!points[0].equals(points[points.length -1])) {
+      throw new Error(`${this} points did not close: ${points}`);
+    }
+    return points;
+  }
+
+  /**
    * A device map generated for this region.
    */
   public deviceMap: DeviceMap.Map | null = null;
+
 
   constructor(name: string | null, segments: Set<Segment>) {
     super(name);
@@ -767,45 +807,6 @@ export class Room extends Region {
 
   constructor(name: string | null) {
     super(name, new Set());
-  }
-
-  /**
-   * Returns a closed set of points contained by this segments in region.
-   */
-  points(): Coordinate.Cartesian2DPoint[] {
-    // XXX this whole thing works, but is O(n^2) inefficient
-
-    const lines = new Set(this._segments.entries().map(([s, ]) => s.line));
-    const initialLine = lines[Symbol.iterator]().next().value;
-    if (initialLine === undefined) {
-      throw new Error(`${this} has no segments`);
-    }
-    lines.delete(initialLine);
-
-    const points: Coordinate.Cartesian2DPoint[] = [
-      initialLine.a, initialLine.b
-    ];
-
-    let lastPoint = points[points.length - 1];
-    while (lines.size > 0) {
-      const nextLine = lines[Symbol.iterator]().find(
-        (l) => l.contains(lastPoint)
-      );
-      if (nextLine === undefined) {
-        throw new Error(
-          `Cannot find segment for ${lastPoint} in ${[...this._segments]}`
-        );
-      }
-
-      lastPoint = nextLine.oppositeOf(lastPoint);
-      points.push(lastPoint);
-      lines.delete(nextLine);
-    }
-
-    if (!points[0].equals(points[points.length -1])) {
-      throw new Error(`${this} points did not close: ${points}`);
-    }
-    return points;
   }
 
 }
