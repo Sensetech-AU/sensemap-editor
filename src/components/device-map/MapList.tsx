@@ -13,6 +13,7 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
+  IonInput,
   IonItem,
   IonLabel,
   IonTitle,
@@ -22,6 +23,7 @@ import {
   addOutline,
   arrowBackOutline,
   checkmarkOutline,
+  searchOutline,
   trashOutline
 } from 'ionicons/icons';
 import { Temporal } from 'temporal-polyfill-lite';
@@ -30,6 +32,9 @@ import * as Context from '../../context';
 import * as DeviceConfig from '../device-config/device-config';
 import * as DeviceMap from '../../lib/model/device-map';
 import { logger } from '../../lib/logging';
+
+
+const TITLE_TEXT = 'DeviceMaps';
 
 
 type Props = {
@@ -49,6 +54,9 @@ export const MapList: React.FunctionComponent<Props> = ({
   onBack
 }: Props) => {
   const app = React.useContext(Context.AppContext);
+  const [displayedMaps, setDisplayedMaps] = React.useState<DeviceMap.Map[]>([]);
+  const searchInput = React.useRef<HTMLIonInputElement>(null);
+  const [searchText, setSearchText] = React.useState('');
   const [isSelectionMode, setSelectionMode] = React.useState<boolean>(false);
   const [selectedMaps, setSelectedMaps] = React.useState<DeviceMap.Map[]>([]);
   const [
@@ -57,6 +65,24 @@ export const MapList: React.FunctionComponent<Props> = ({
   ] = React.useState<Map<string,DeviceConfig.Config>>(new Map());
   const [isImporting, setIsImporting] = React.useState<boolean>(false);
   const [isExporting, setIsExporting] = React.useState<boolean>(false);
+
+  React.useEffect(() => {
+    setDisplayedMaps(
+      searchText.length > 0
+        ? maps.filter(
+          m => (m.name || '').toLocaleLowerCase().indexOf(searchText) >= 0
+        )
+        : maps
+    );
+  }, [maps, searchText]);
+
+
+  React.useEffect(() => {
+    if (searchInput.current) {
+      searchInput.current.value = TITLE_TEXT;
+    }
+  }, [searchInput.current]);
+
 
   React.useEffect(() => {
     let ignore = false;
@@ -84,6 +110,44 @@ export const MapList: React.FunctionComponent<Props> = ({
     };
   }, []);
 
+  function toggleSearch() {
+    const input = searchInput.current;
+    if (input) {
+      input.setFocus();
+    }
+  }
+
+  async function searchStart() {
+    const input = searchInput.current;
+    if (input) {
+      const text = input.value || '';
+      if (text.toString().trim() === TITLE_TEXT) {
+        input.value = '';
+      }
+      (await input.getInputElement()).select();
+    }
+  }
+
+  function updateSearch(text: string) {
+    text = text.trim();
+    if (text !== '' && text !== TITLE_TEXT) {
+      setSearchText(text.toLocaleLowerCase());
+    } else {
+      setSearchText('');
+    }
+  }
+
+  function searchEnd() {
+    const input = searchInput.current;
+    if (input) {
+      const text = input.value || '';
+      if (text.toString().trim() === '') {
+        input.value = TITLE_TEXT;
+        setSearchText('');
+      }
+    }
+  }
+
   function toggleSelection(map: DeviceMap.Map) {
     if (isSelectionMode) {
       const updatedSelection = selectedMaps.includes(map)
@@ -108,39 +172,51 @@ export const MapList: React.FunctionComponent<Props> = ({
     return deviceConfigs.get(`${map.pinColumns}x${map.pinRows}`);
   }
 
-  const cards = maps.length == 0 && deviceConfigs.size > 0
-    ? (
-      <IonItem button
+  let cards = displayedMaps.map(
+    map => {
+      let isSelected = selectedMaps.includes(map);
+      return (
+        <IonItem key={map.id}
+                 button
+                 lines="none"
+                 detail={!isSelectionMode}
+                 onClick={() => toggleSelection(map) }>
+          { isSelectionMode &&
+            <IonCheckbox slot="start"
+                         checked={isSelected}
+                        aria-label="Select map"/>
+          }
+          <IonLabel>
+          <p>
+            <b>{ map.name }</b>
+          </p>
+            <p>{ getDeviceConfig(map)?.name }</p>
+          </IonLabel>
+        </IonItem>
+      );
+    }
+  );
+
+  if (maps.length == 0) {
+    cards = [
+      <IonItem key={''}
+               button
                detail={true}
                lines="none"
                onClick={() => onNew() }>
         <IonLabel>Create a map to get started</IonLabel>
       </IonItem>
-    )
-    : maps.map(
-      map => {
-        let isSelected = selectedMaps.includes(map);
-        return (
-          <IonItem key={map.id}
-                   button
-                   lines="none"
-                   detail={!isSelectionMode}
-                   onClick={() => toggleSelection(map) }>
-            { isSelectionMode &&
-              <IonCheckbox slot="start"
-                           checked={isSelected}
-                           aria-label="Select map"/>
-            }
-            <IonLabel>
-              <p>
-                <b>{ map.name }</b>
-              </p>
-              <p>{ getDeviceConfig(map)?.name }</p>
-            </IonLabel>
-          </IonItem>
-        );
-    }
-  );
+    ];
+  } else if (displayedMaps.length == 0) {
+    cards = [
+      <IonItem key={''}
+               button
+               detail={false}
+               lines="none">
+        <IonLabel>No matching maps found</IonLabel>
+      </IonItem>
+    ];
+  }
 
   async function importMaps() {
     setIsImporting(true);
@@ -207,8 +283,19 @@ export const MapList: React.FunctionComponent<Props> = ({
               <IonIcon icon={arrowBackOutline}/>
             </IonButton>
           </IonButtons>
-          <IonTitle color="primary">Device Maps</IonTitle>
+          <IonTitle color="primary">
+            <IonInput ref={searchInput}
+                      placeholder="Search for maps"
+                      onIonInput={e => updateSearch(e.detail.value || '')}
+                      onIonFocus={searchStart}
+                      onIonBlur={searchEnd}/>
+          </IonTitle>
           <IonButtons slot="end">
+            <IonButton aria-label="Search maps"
+                       disabled={maps.length == 0}
+                       onClick={() => toggleSearch()}>
+              <IonIcon icon={searchOutline}/>
+            </IonButton>
             { isSelectionMode &&
             <IonButton aria-label="Deleted selected maps"
                        disabled={selectedMaps.length == 0}
@@ -216,7 +303,7 @@ export const MapList: React.FunctionComponent<Props> = ({
               <IonIcon icon={trashOutline}/>
               </IonButton> }
             <IonButton aria-label="Select maps"
-                       disabled={maps.length == 0}
+                       disabled={displayedMaps.length == 0}
                        onClick={() => setSelectionMode(!isSelectionMode)}>
               <IonIcon icon={checkmarkOutline}/>
             </IonButton>
