@@ -5,7 +5,7 @@
 
 import * as Connection from './connection';
 import * as Coordinate from './model/coordinate';
-import * as DeviceMap from './model/devicemap';
+import * as DeviceMap from './model/device-map';
 
 test('_toUnsigned', () => {
   expect(Connection._test.toUnsigned(0).toString(2)).toEqual('0');
@@ -15,12 +15,9 @@ test('_toUnsigned', () => {
 });
 
 describe('toPayload', () => {
+  const miniDimensions = new DeviceMap.DeviceDimensions(5, 7);
   test('Empty Mini Prototype Map', () => {
-    const map = new DeviceMap.Map(
-      'test',
-      DeviceMap.MiniDimensions.pinColumns,
-      DeviceMap.MiniDimensions.pinRows,
-    );
+    const map = new DeviceMap.Map('test', miniDimensions);
     expect(
       Connection._test.toPayload(map)
     ).toEqual(
@@ -29,14 +26,10 @@ describe('toPayload', () => {
   });
 
   test('Mini Prototype Map, all top pins', () => {
-    const map = new DeviceMap.Map(
-      'test',
-      DeviceMap.MiniDimensions.pinColumns,
-      DeviceMap.MiniDimensions.pinRows,
-    );
+    const map = new DeviceMap.Map('test', miniDimensions);
     map.drawLine(
       Coordinate.Cartesian2DLine.fromArray([
-        [0, 0], [DeviceMap.MiniDimensions.pinColumns - 1, 0]
+        [0, 0], [miniDimensions.pinColumns - 1, 0]
       ]),
       true
     );
@@ -55,14 +48,10 @@ describe('toPayload', () => {
   });
 
   test('Mini Prototype Map, all left pins', () => {
-    const map = new DeviceMap.Map(
-      'test',
-      DeviceMap.MiniDimensions.pinColumns,
-      DeviceMap.MiniDimensions.pinRows,
-    );
+    const map = new DeviceMap.Map('test', miniDimensions);
     map.drawLine(
       Coordinate.Cartesian2DLine.fromArray([
-        [0, 0], [0, DeviceMap.MiniDimensions.pinRows - 1]
+        [0, 0], [0, miniDimensions.pinRows - 1]
       ]),
       true
     );
@@ -81,20 +70,16 @@ describe('toPayload', () => {
   });
 
   test('Mini Prototype Map, all right pins', () => {
-    const map = new DeviceMap.Map(
-      'test',
-      DeviceMap.MiniDimensions.pinColumns,
-      DeviceMap.MiniDimensions.pinRows,
-    );
+    const map = new DeviceMap.Map('test', miniDimensions);
     map.drawLine(
       Coordinate.Cartesian2DLine.fromArray([
         [
-          DeviceMap.MiniDimensions.pinColumns - 1,
+          miniDimensions.pinColumns - 1,
           0
         ],
         [
-          DeviceMap.MiniDimensions.pinColumns - 1,
-          DeviceMap.MiniDimensions.pinRows - 1
+          miniDimensions.pinColumns - 1,
+          miniDimensions.pinRows - 1
         ]
       ]),
       true
