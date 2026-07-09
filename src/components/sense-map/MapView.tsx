@@ -193,6 +193,7 @@ export const MapView: React.FunctionComponent<Props> = ({
           }
         }
       }
+      onUpdate(senseMap);
       displayRegion(selectedRegion);
     }
   }
