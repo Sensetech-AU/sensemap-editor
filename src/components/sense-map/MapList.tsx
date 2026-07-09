@@ -79,7 +79,7 @@ export const MapList: React.FunctionComponent<Props> = ({
                detail={true}
                lines="none"
                onClick={() => onNew() }>
-        <IonLabel>Create a map to get started</IonLabel>
+        <IonLabel>Create a floor plan to get started</IonLabel>
       </IonItem>
     )
     : maps.map(
@@ -144,7 +144,7 @@ export const MapList: React.FunctionComponent<Props> = ({
     const link = document.createElement('A') as HTMLAnchorElement;
     link.style.display = 'none';
     link.href = jsonUrl;
-    link.download = `Sense Maps ${timestamp.toString()}.json`;
+    link.download = `Floor plans ${timestamp.toString()}.json`;
     document.body.appendChild(link);
     link.click();
     setTimeout(() => {
@@ -171,20 +171,20 @@ export const MapList: React.FunctionComponent<Props> = ({
               <IonIcon icon={arrowBackOutline}/>
             </IonButton>
           </IonButtons>
-          <IonTitle color="primary">Sense Maps</IonTitle>
+          <IonTitle color="primary">Floor Plans</IonTitle>
           <IonButtons slot="end">
             { isSelectionMode &&
-            <IonButton aria-label="Deleted selected maps"
+            <IonButton aria-label="Deleted selected floor plans"
                        disabled={selectedMaps.length == 0}
                        onClick={deleteSelected}>
               <IonIcon icon={trashOutline}/>
               </IonButton> }
-            <IonButton aria-label="Select maps"
+            <IonButton aria-label="Select floor plans"
                        disabled={maps.length == 0}
                        onClick={() => setSelectionMode(!isSelectionMode)}>
               <IonIcon icon={checkmarkOutline}/>
             </IonButton>
-            <IonButton aria-label="Create new map"
+            <IonButton aria-label="Create from floor plan"
                        onClick={() => onNew()}>
               <IonIcon icon={addOutline}/>
             </IonButton>
