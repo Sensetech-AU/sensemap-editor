@@ -254,8 +254,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
 
   landing
     .startAt(3184, 492)
-    .wallTo(3184, 492, study)
-    .passageTo(3229, 492, study)
+    .wallTo(3228, 492, study)
+    .passageTo(3357, 492, study)
     .wallTo(3398, 492, study)
     .wallTo(3398, 647, bathroom)
     .passageTo(3398, 761, bathroom)
@@ -287,8 +287,8 @@ export function buildStockSensemaps(): SenseMap.Map[] {
     .windowTo(3719, 414)
     .wallTo(3719, 492)
     .wallTo(3398, 492, bathroom)
-    .wallTo(3229, 492, landing)
-    .passageTo(3184, 492, landing)
+    .wallTo(3357, 492, landing)
+    .passageTo(3228, 492, landing)
     .wallTo(3184, 492, landing)
     .wallTo(3184, 39, bed)
     .close()
