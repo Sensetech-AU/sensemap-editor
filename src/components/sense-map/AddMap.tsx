@@ -123,20 +123,20 @@ export const AddMap: React.FunctionComponent<Props> = (
               <IonIcon icon={arrowBackOutline}/>
             </IonButton>
           </IonButtons>
-          <IonTitle>Create map</IonTitle>
+          <IonTitle>Create From Floor Plan</IonTitle>
         </IonToolbar>
       </IonHeader>
       <IonContent>
         <IonList>
           <IonItem>
-            <IonInput label="Map name"
+            <IonInput label="Floor plan name"
                       labelPlacement="stacked"
                       value={name}
                       onIonInput={e => setName(e.detail.value || '')}
                       placeholder="Home"/>
           </IonItem>
           <IonItem>
-            <IonSelect label="Stock map"
+            <IonSelect label="Stock floor plan"
                        labelPlacement="stacked"
                        compareWith={(a, b) => a.id == b.id}
                        value={selectedMap}
@@ -156,7 +156,7 @@ export const AddMap: React.FunctionComponent<Props> = (
           <IonItem>
              <IonButton
               disabled={!complete}
-              onClick={() => createMap()}>Create New Map</IonButton>
+              onClick={() => createMap()}>Create</IonButton>
           </IonItem>
         </IonList>
       </IonContent>

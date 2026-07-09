@@ -46,7 +46,7 @@ export const Welcome: React.FunctionComponent = () => {
   let senseMapContent = (
     <>
       <p>Add a map to get started</p>
-      <p><IonButton routerLink="/sense-map/add">Add a Sense Map</IonButton></p>
+      <p><IonButton routerLink="/sense-map/add">Add a floor plan</IonButton></p>
     </>
   );
   if (senseMaps != null && senseMaps.length > 0) {
@@ -125,7 +125,7 @@ export const Welcome: React.FunctionComponent = () => {
     <>
       <IonCard>
         <IonCardHeader>
-          <IonCardTitle>Sense Maps</IonCardTitle>
+          <IonCardTitle>Floor Plans</IonCardTitle>
           <IonCardSubtitle>Floor plan testing</IonCardSubtitle>
         </IonCardHeader>
         <IonCardContent>
