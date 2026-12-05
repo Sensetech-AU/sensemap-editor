@@ -99,9 +99,26 @@ export const FloorPlan: React.FunctionComponent<Props> = ({
       );
     }
   );
+
+  const features: SenseMap.Feature[] = (region instanceof SenseMap.Level)
+    ? region.rooms.map(r => [...r.features]).flat()
+    : [ ...(region as SenseMap.Room).features ];
+  const featurePolys = features.map(
+    feature => {
+      logger.debug(`Adding polygon for ${feature}`);
+      const points = feature.points().map(p => p.x + ',' + p.y).join(' ');
+      const classNames = ['region', feature.constructor.name.toLowerCase()];
+      return (
+        <polygon key={feature.id}
+                 className={classNames.join(' ')}
+                 points={points}/>
+      );
+    }
+  );
   return (
     <svg viewBox={levelViewBox} className="sensemap" role="img">
       { roomPolys }
+      { featurePolys }
       { segments }
       { handles }
     </svg>

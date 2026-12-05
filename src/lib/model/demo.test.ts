@@ -38,4 +38,15 @@ describe('Piper Street', () => {
       }
     }
   });
+
+  test('Features exist', () => {
+    const kitchen = map.levels[0].rooms.find(r => r.name == 'Kitchen');
+    expect(kitchen).toBeDefined();
+
+    const counter = kitchen !== undefined
+      ? [...kitchen.features].find(f => f.name == 'Kitchen Counter')
+      : undefined;
+    expect(counter).toBeDefined();
+  });
+
 });

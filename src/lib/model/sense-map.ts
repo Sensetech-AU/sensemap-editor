@@ -334,9 +334,57 @@ export abstract class Region extends Base.Entity {
   }
 
   /**
+   * Returns a closed set of points contained by this segments in region.
+   */
+  points(): Coordinate.Cartesian2DPoint[] {
+    // XXX this whole thing works, but is O(n^2) inefficient
+
+    const lines = new Set(this._segments.entries().map(([s, ]) => s.line));
+    const initialLine = lines[Symbol.iterator]().next().value;
+    if (initialLine === undefined) {
+      throw new Error(`${this} has no segments`);
+    }
+    lines.delete(initialLine);
+
+    const points: Coordinate.Cartesian2DPoint[] = [
+      initialLine.a, initialLine.b
+    ];
+
+    let lastPoint = points[points.length - 1];
+    while (lines.size > 0) {
+      const nextLine = lines[Symbol.iterator]().find(
+        (l) => l.contains(lastPoint)
+      );
+      if (nextLine === undefined) {
+        throw new Error(
+          `Cannot find segment for ${lastPoint} in ${[...this._segments]}`
+        );
+      }
+
+      lastPoint = nextLine.oppositeOf(lastPoint);
+      points.push(lastPoint);
+      lines.delete(nextLine);
+    }
+
+    if (!points[0].equals(points[points.length -1])) {
+      throw new Error(`${this} points did not close: ${points}`);
+    }
+    return points;
+  }
+
+  /**
+   * Set of the region's features.
+   */
+  public get features(): Set<Feature> {
+    return new Set(this._features);
+  }
+  protected _features: Set<Feature> = new Set();
+
+  /**
    * A device map generated for this region.
    */
   public deviceMap: DeviceMap.Map | null = null;
+
 
   constructor(name: string | null, segments: Set<Segment>) {
     super(name);
@@ -345,6 +393,13 @@ export abstract class Region extends Base.Entity {
 
   toString(): string {
     return `${this.constructor.name}(name: ${this.name})`;
+  }
+
+  public appendFeature(feature: Feature) {
+    if (this._features.has(feature)) {
+      throw new Error(`${this} already has feature ${feature}`);
+    }
+    this._features.add(feature);
   }
 
   segmentForLine(line: Coordinate.Cartesian2DLine): Segment | null {
@@ -736,12 +791,24 @@ export class Level extends Region {
     for (const segment of this._segments) {
       segment.translate(x, y);
     }
+    for (const feature of this._features) {
+      feature._translate(x, y);
+    }
+    for (const room of this._rooms) {
+      room._translate(x, y);
+    }
   }
 
   _rotate(degrees: number) {
     logger.debug(() => `${this}: rotating by ${degrees}°`);
     for (const segment of this._segments) {
       segment.rotate(degrees)
+    }
+    for (const feature of this._features) {
+      feature._rotate(degrees);
+    }
+    for (const room of this._rooms) {
+      room._rotate(degrees);
     }
   }
 
@@ -750,6 +817,11 @@ export class Level extends Region {
 
 /**
  * A room in a Sensemap level.
+ *
+ * Being a region, a room has a set of segments that defines its
+ * boundary but these are shared with the level that this room is part
+ * of, so that two adjoining rooms use the same segment(s) for their
+ * common boundary.
  */
 export class Room extends Region {
 
@@ -769,43 +841,22 @@ export class Room extends Region {
     super(name, new Set());
   }
 
-  /**
-   * Returns a closed set of points contained by this segments in region.
-   */
-  points(): Coordinate.Cartesian2DPoint[] {
-    // XXX this whole thing works, but is O(n^2) inefficient
-
-    const lines = new Set(this._segments.entries().map(([s, ]) => s.line));
-    const initialLine = lines[Symbol.iterator]().next().value;
-    if (initialLine === undefined) {
-      throw new Error(`${this} has no segments`);
+  _translate(x: number, y: number) {
+    // Since segments are shared with the level and that is
+    // transforming those already, only need to rotate features here
+    logger.debug(() => `${this}: Translating by (${x},${y})`);
+    for (const feature of this._features) {
+      feature._translate(x, y);
     }
-    lines.delete(initialLine);
+  }
 
-    const points: Coordinate.Cartesian2DPoint[] = [
-      initialLine.a, initialLine.b
-    ];
-
-    let lastPoint = points[points.length - 1];
-    while (lines.size > 0) {
-      const nextLine = lines[Symbol.iterator]().find(
-        (l) => l.contains(lastPoint)
-      );
-      if (nextLine === undefined) {
-        throw new Error(
-          `Cannot find segment for ${lastPoint} in ${[...this._segments]}`
-        );
-      }
-
-      lastPoint = nextLine.oppositeOf(lastPoint);
-      points.push(lastPoint);
-      lines.delete(nextLine);
+  _rotate(degrees: number) {
+    // Since segments are shared with the level and that is
+    // transforming those already, only need to rotate features here
+    logger.debug(() => `${this}: rotating by ${degrees}°`);
+    for (const feature of this._features) {
+      feature._rotate(degrees)
     }
-
-    if (!points[0].equals(points[points.length -1])) {
-      throw new Error(`${this} points did not close: ${points}`);
-    }
-    return points;
   }
 
 }
@@ -815,6 +866,12 @@ export class Room extends Region {
  * A threshold between two Sensemap levels, such as stairs or lifts.
  *
  * Thresholds connect two levels, and so exist in both but wholly in neither.
+ *
+ * Being a region, a threshold has a set of segments that defines its
+ * boundary but these are shared in part with both levels that the
+ * threshold connects - the common boundary segments for each level,
+ * and also include non-shared segments that define the remainder of
+ * the threshold's shape.
  */
 export class Threshold extends Region {
 
@@ -831,36 +888,87 @@ export class Threshold extends Region {
 
 
 /**
- * A physical boundary between two regions, that people cannot traverse.
+ * A discrete physical object on a map.
+ *
+ * Examples include beds, toilets, counter tops, fridges, washing machines.
+ *
+ * Being a region, a feature has a set of segments that defines its
+ * boundary. Unlike however for both rooms and thresholds, a feature's
+ * segments are stand-alone and not shared with the level.
  */
-export class Wall extends Segment {
+export class Feature extends Region {
+
+  // XXX TODO: Should the feature's coordinate space be absolute (as
+  // it currently is) or relative to the level's origin?
+
+  constructor(name: string | null) {
+    super(name, new Set());
+  }
+
+  _translate(x: number, y: number) {
+    logger.debug(() => `${this}: Translating by (${x},${y})`);
+    for (const segment of this._segments) {
+      segment.translate(x, y);
+    }
+  }
+
+  _rotate(degrees: number) {
+    logger.debug(() => `${this}: rotating by ${degrees}°`);
+    for (const segment of this._segments) {
+      segment.rotate(degrees)
+    }
+  }
 
 }
 
 
 /**
- * A physical boundary between two regions, partially open, not normally traversable.
+ * A physical boundary between two regions that cannot normally be traversed.
  */
-export class Window extends Segment {
+export abstract class Barrier extends Segment {
 
 }
 
 
 /**
- * An abstract boundary between two regions, possible to be traversed.
+ * A completely filled, floor-to-ceiling wall.
+ */
+export class Wall extends Barrier {
+
+}
+
+
+/**
+ * A partially open barrier.
+ *
+ * Examples include low or half-height walls, the edges of a counter
+ * top that sits on a border between regions, or an un-glazed window
+ * between to rooms.
+ */
+export class Partition extends Barrier {
+
+}
+
+
+/**
+ * A glazed window that acts as a barrier.
+ */
+export class Window extends Barrier {
+
+}
+
+
+/**
+ * An abstract boundary between two regions, usually able to be traversed.
  */
 export class Passage extends Segment {
 
 }
 
 
-/**
- * A physical object in a room.
- */
-export class Item {
-
-}
-
+//
+// Storage adaptors
+//
 
 class MapAdaptor extends Base.EntityStorageAdaptor<Map> {
 
@@ -920,6 +1028,11 @@ abstract class RegionAdaptor<R extends Region>
           segment.constructor as Base.Type<Segment>
         ).marshalInstance(segment)
       ),
+      features: [...instance.features].map(
+        feature => Base.StorageAdaptor.adaptorForClass(
+          feature.constructor as Base.Type<Feature>
+        ).marshalInstance(feature)
+      ),
       deviceMap: instance.deviceMap != null
         ? Base.StorageAdaptor.adaptorForClass(
           DeviceMap.Map
@@ -930,6 +1043,7 @@ abstract class RegionAdaptor<R extends Region>
 
   override unmarshalProperties(data: Json.Object): Base.AttrObject {
     const segments = data.segments as Json.Object[];
+    const features = data.features as Json.Object[] || [];
     const deviceMap = data.deviceMap as Json.Object | null;
     return {
       ...super.unmarshalProperties(data),
@@ -940,13 +1054,19 @@ abstract class RegionAdaptor<R extends Region>
           ).unmarshalData(segment)
         )
       ),
+      _features: new Set(
+        (features as Json.Object[] || []).map(
+          feature => Base.ClassStorageAdaptor.adaptorForData(
+            feature
+          ).unmarshalData(feature)
+        )
+      ),
       deviceMap: deviceMap
         ? Base.ClassStorageAdaptor.adaptorForData(
           deviceMap
         ).unmarshalData(deviceMap)
         : null
     };
-
   }
 
 }
@@ -999,9 +1119,18 @@ class ThresholdAdaptor extends RegionAdaptor<Threshold> {
 
 }
 
+class FeatureAdaptor extends RegionAdaptor<Feature> {
+
+  constructor() {
+    super('Model.SenseMap.Feature', Feature);
+  }
+
+}
+
 Base.StorageAdaptor.registerAdaptor(Level, new LevelAdaptor());
 Base.StorageAdaptor.registerAdaptor(Room, new RoomAdaptor());
 Base.StorageAdaptor.registerAdaptor(Threshold, new ThresholdAdaptor());
+Base.StorageAdaptor.registerAdaptor(Feature, new FeatureAdaptor());
 
 
 class SegmentAdaptor<R extends Segment> extends Base.EntityStorageAdaptor<R> {
@@ -1042,9 +1171,8 @@ class SegmentAdaptor<R extends Segment> extends Base.EntityStorageAdaptor<R> {
           lineB.x as number,
           lineB.y as number
         ),
-     )
+      )
     };
-
   }
 
 }
@@ -1053,6 +1181,14 @@ class WallAdaptor extends SegmentAdaptor<Wall> {
 
   constructor() {
     super('Model.SenseMap.Wall', Wall);
+  }
+
+}
+
+class PartitionAdaptor extends SegmentAdaptor<Partition> {
+
+  constructor() {
+    super('Model.SenseMap.Partition', Partition);
   }
 
 }
@@ -1074,5 +1210,6 @@ class PassageAdaptor extends SegmentAdaptor<Passage> {
 }
 
 Base.StorageAdaptor.registerAdaptor(Wall, new WallAdaptor());
+Base.StorageAdaptor.registerAdaptor(Partition, new PartitionAdaptor());
 Base.StorageAdaptor.registerAdaptor(Window, new WindowAdaptor());
 Base.StorageAdaptor.registerAdaptor(Passage, new PassageAdaptor());
